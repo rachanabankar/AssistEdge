@@ -1109,104 +1109,106 @@ function Analytics() {
       {/* BOTTOM ROW */}
       <section className="analytics-grid-bottom" style={{ position: "relative", zIndex: 1 }}>
         {/* SENTIMENT */}
-        <div className="analytics-card sentiment-card flex h-full flex-col">
+        <div className="analytics-card sentiment-card flex h-full min-h-0 flex-col overflow-hidden">
           <div className="card-header">
             <h3>Sentiment Overview</h3>
           </div>
 
-          <svg
-            className="mx-auto block shrink-0"
-            width="160"
-            height="160"
-            viewBox="0 0 160 160"
-            aria-hidden="true"
-          >
-            <g fill="none" strokeWidth="14" transform="rotate(-90 80 80)">
-              <circle cx="80" cy="80" r="70" stroke="#eef0f8" />
-              {visibleSentimentSegments.map(({ label, value, color }, index) => {
-                const precedingTotal = visibleSentimentSegments
-                  .slice(0, index)
-                  .reduce((total, segment) => total + segment.value, 0);
-                const length = (value / sentimentTotal) * 100;
-                const offset = (precedingTotal / sentimentTotal) * 100;
-                return (
-                  <circle
-                    key={label}
-                    cx="80"
-                    cy="80"
-                    r="70"
-                    pathLength="100"
-                    stroke={color}
-                    strokeDasharray={`${length} ${100 - length}`}
-                    strokeDashoffset={-offset}
-                  />
-                );
-              })}
-            </g>
-            <text x="80" y="79" textAnchor="middle" fill="var(--ink)" fontSize="24" fontWeight="800">
-              {sentiment.positive}%
-            </text>
-            <text x="80" y="99" textAnchor="middle" fill="var(--muted)" fontSize="12" fontWeight="600">
-              Positive
-            </text>
-          </svg>
+          <div className="flex items-center gap-2 px-3 py-4">
+            <svg
+              className="block shrink-0"
+              width="120"
+              height="120"
+              viewBox="0 0 120 120"
+              aria-hidden="true"
+            >
+              <g fill="none" strokeWidth="8" transform="rotate(-90 60 60)">
+                <circle cx="60" cy="60" r="54" stroke="#eef0f8" />
+                {visibleSentimentSegments.map(({ label, value, color }, index) => {
+                  const precedingTotal = visibleSentimentSegments
+                    .slice(0, index)
+                    .reduce((total, segment) => total + segment.value, 0);
+                  const length = (value / sentimentTotal) * 100;
+                  const offset = (precedingTotal / sentimentTotal) * 100;
+                  return (
+                    <circle
+                      key={label}
+                      cx="60"
+                      cy="60"
+                      r="54"
+                      pathLength="100"
+                      stroke={color}
+                      strokeDasharray={`${length} ${100 - length}`}
+                      strokeDashoffset={-offset}
+                    />
+                  );
+                })}
+              </g>
+              <text x="60" y="59" textAnchor="middle" fill="var(--ink)" fontSize="18" fontWeight="800">
+                {sentiment.positive}%
+              </text>
+              <text x="60" y="74" textAnchor="middle" fill="var(--muted)" fontSize="10" fontWeight="600">
+                Positive
+              </text>
+            </svg>
 
-          <div className="sentiment-list">
-            <div className="sentiment-row">
-              <div className="sentiment-title">
-                <span className="sentiment-icon positive-icon">↑</span>
-                <span>Positive</span>
+            <div className="sentiment-list">
+              <div className="sentiment-row">
+                <div className="sentiment-title">
+                  <span className="sentiment-icon positive-icon">↑</span>
+                  <span>Positive</span>
+                </div>
+
+                <div className="progress">
+                  <div
+                    className="progress-fill green-fill"
+                    style={{ width: `${analyticsData.sentiment.positive}%` }}
+                  ></div>
+                </div>
+
+                <strong>{analyticsData.sentiment.positive}%</strong>
               </div>
 
-              <div className="progress">
-                <div
-                  className="progress-fill green-fill"
-                  style={{ width: `${analyticsData.sentiment.positive}%` }}
-                ></div>
+              <div className="sentiment-row">
+                <div className="sentiment-title">
+                  <span className="sentiment-icon neutral-icon">—</span>
+                  <span>Neutral</span>
+                </div>
+
+                <div className="progress">
+                  <div
+                    className="progress-fill blue-fill"
+                    style={{ width: `${analyticsData.sentiment.neutral}%` }}
+                  ></div>
+                </div>
+
+                <strong>{analyticsData.sentiment.neutral}%</strong>
               </div>
 
-              <strong>{analyticsData.sentiment.positive}%</strong>
-            </div>
+              <div className="sentiment-row">
+                <div className="sentiment-title">
+                  <span className="sentiment-icon negative-icon">↓</span>
+                  <span>Negative</span>
+                </div>
 
-            <div className="sentiment-row">
-              <div className="sentiment-title">
-                <span className="sentiment-icon neutral-icon">—</span>
-                <span>Neutral</span>
+                <div className="progress">
+                  <div
+                    className="progress-fill orange-fill"
+                    style={{ width: `${analyticsData.sentiment.negative}%` }}
+                  ></div>
+                </div>
+
+                <strong>{analyticsData.sentiment.negative}%</strong>
               </div>
-
-              <div className="progress">
-                <div
-                  className="progress-fill blue-fill"
-                  style={{ width: `${analyticsData.sentiment.neutral}%` }}
-                ></div>
-              </div>
-
-              <strong>{analyticsData.sentiment.neutral}%</strong>
-            </div>
-
-            <div className="sentiment-row">
-              <div className="sentiment-title">
-                <span className="sentiment-icon negative-icon">↓</span>
-                <span>Negative</span>
-              </div>
-
-              <div className="progress">
-                <div
-                  className="progress-fill orange-fill"
-                  style={{ width: `${analyticsData.sentiment.negative}%` }}
-                ></div>
-              </div>
-
-              <strong>{analyticsData.sentiment.negative}%</strong>
             </div>
           </div>
 
-          <dl className="mx-5 mt-auto border-t border-[var(--border)] pt-4 pb-4 text-xs">
-            <dt className="text-[var(--muted)]">Dominant mood</dt>
-            <dd className="mt-1 font-semibold text-[var(--ink)]">
+          <p className="mx-3 mt-auto border-t border-[var(--border)] pt-3 pb-3 text-xs text-[var(--muted)]">
+            Dominant mood:{" "}
+            <strong className="font-semibold text-[var(--ink)]">
               {sentimentTotal > 0 ? dominantMood.label : "—"}
-            </dd>
-          </dl>
+            </strong>
+          </p>
         </div>
 
         {/* ESCALATIONS */}

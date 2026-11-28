@@ -460,8 +460,11 @@
    SENTIMENT
 ========================= */
 
-.sentiment-card {
-  min-height: 275px;
+@media (width > 850px) {
+  .sentiment-card {
+    /* Let the neighboring cards determine the shared row height. */
+    contain: size;
+  }
 }
 
 .small-period {
@@ -470,27 +473,30 @@
 }
 
 .sentiment-list {
-  padding: 28px 20px 18px;
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  grid-template-columns: max-content minmax(0, 1fr) max-content;
+  gap: 8px 4px;
 }
 
 .sentiment-row {
   display: grid;
-  grid-template-columns: 95px 1fr 35px;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
   align-items: center;
-  gap: 10px;
-  margin-bottom: 23px;
 }
 
 .sentiment-title {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 4px;
   font-size: 11px;
 }
 
 .sentiment-icon {
-  width: 27px;
-  height: 27px;
+  width: 18px;
+  height: 18px;
   border-radius: 50%;
   display: flex;
   justify-content: center;
@@ -773,10 +779,6 @@
     flex-direction: column;
     height: auto;
     padding: 25px 0;
-  }
-
-  .sentiment-row {
-    grid-template-columns: 85px 1fr 30px;
   }
 
 }
