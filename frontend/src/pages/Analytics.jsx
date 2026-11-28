@@ -470,7 +470,7 @@ const dateInputStyle = {
 function Analytics() {
   const storedRange = loadStoredRange();
 
-  const [rangeDays, setRangeDays] = useState(storedRange?.rangeDays ?? 7);
+  const [rangeDays] = useState(storedRange?.rangeDays ?? 7);
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -585,8 +585,21 @@ function Analytics() {
     return [x, y];
   });
 
-  const polylinePoints = points.map(([x, y]) => `${x},${y}`).join(" ");
+  // A one-day range still needs a visible line, including when its count is zero.
+  const linePoints = points.length === 1
+    ? [points[0], [chartWidth, points[0][1]]]
+    : points;
+  const polylinePoints = linePoints.map(([x, y]) => `${x},${y}`).join(" ");
   const polygonPoints = `${polylinePoints} ${chartWidth},${chartHeight} 0,${chartHeight}`;
+
+  // Keep labels aligned to their data points and cap density for long ranges.
+  const tickCount = Math.min(analyticsData.dates.length, 5);
+  const dateTicks = Array.from({ length: tickCount }, (_, tick) => {
+    const index = tickCount > 1
+      ? Math.round(tick * (analyticsData.dates.length - 1) / (tickCount - 1))
+      : 0;
+    return { index, label: analyticsData.dates[index] };
+  });
 
   const yAxisLabels = [
     yAxisMax,
@@ -965,16 +978,6 @@ function Analytics() {
           <div className="card-header">
             <h3>Sessions Over Time</h3>
 
-            <select
-              value={rangeDays}
-              onChange={(e) => {
-                setCustomRange(null);
-                setRangeDays(Number(e.target.value));
-              }}
-            >
-              <option value={7}>Last 7 Days</option>
-              <option value={30}>Last 30 Days</option>
-            </select>
           </div>
 
           <div className="line-chart">
@@ -1034,9 +1037,24 @@ function Analytics() {
               </svg>
 
               <div className="chart-dates">
-                {analyticsData.dates.map((date, i) => (
-                  <span key={`${date}-${i}`}>{date}</span>
-                ))}
+                {dateTicks.map(({ index, label }, tick) => {
+                  const month = label.slice(3);
+                  const previousMonth = dateTicks[tick - 1]?.label.slice(3);
+                  return (
+                    <span
+                      key={index}
+                      style={{
+                        position: "absolute",
+                        left: `${analyticsData.dates.length > 1 ? index / (analyticsData.dates.length - 1) * 100 : 0}%`,
+                        bottom: 0,
+                        transform: tick === 0 ? "none" : tick === tickCount - 1 ? "translateX(-100%)" : "translateX(-50%)",
+                        whiteSpace: "nowrap",
+                      }}
+                    >
+                      {month === previousMonth ? label.slice(0, 2) : label}
+                    </span>
+                  );
+                })}
               </div>
             </div>
           </div>
