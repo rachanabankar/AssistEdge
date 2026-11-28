@@ -3,6 +3,9 @@ import Card from "../common/Card";
 
 export default function ReplayConversationPanel({ messages, currentTurnIndex, className = "" }) {
   const cardClassName = `flex flex-col
+    from-slate-50/70! ring-slate-100!
+    before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:z-10 before:h-1 before:bg-slate-200
+    [&>div>h3]:text-slate-600! [&>div>h3>span]:bg-slate-400!
     lg:[&>*:not(:has(>.replay-transcript-messages))]:shrink-0
     lg:[&>div:has(>.replay-transcript-messages)]:flex
     lg:[&>div:has(>.replay-transcript-messages)]:flex-1
@@ -33,7 +36,7 @@ export default function ReplayConversationPanel({ messages, currentTurnIndex, cl
           const iconBg = isCurrent
             ? "bg-emerald-500 ring-4 ring-emerald-100"
             : isAgent
-            ? "bg-indigo-500"
+            ? "bg-emerald-600"
             : "bg-emerald-500";
 
           return (
@@ -55,12 +58,12 @@ export default function ReplayConversationPanel({ messages, currentTurnIndex, cl
                     isCurrent
                       ? "bg-emerald-50 border-emerald-200 shadow-sm"
                       : isAgent
-                      ? "bg-indigo-50/60 border-indigo-100/70"
+                      ? "bg-emerald-50/60 border-emerald-100/70"
                       : "bg-gray-50 border-gray-100"
                   }`}
                 >
                   <div className="flex items-center gap-2 mb-1">
-                    <span className={`text-[10px] font-bold uppercase tracking-wide ${isAgent ? "text-indigo-600" : "text-emerald-700"}`}>
+                    <span className="text-[10px] font-bold uppercase tracking-wide text-emerald-700">
                       {isAgent ? "You (Agent)" : "Customer"}
                     </span>
                     <span className="text-[10px] text-gray-400">
@@ -83,9 +86,9 @@ export default function ReplayConversationPanel({ messages, currentTurnIndex, cl
         })}
       </div>
 
-      <div className="flex shrink-0 items-center gap-2 bg-indigo-50 border border-indigo-100 rounded-lg px-3 py-2.5">
-        <span className="text-indigo-500 text-sm">ⓘ</span>
-        <p className="text-xs text-indigo-700">
+      <div className="flex shrink-0 items-center gap-2 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2.5">
+        <span className="text-slate-500 text-sm">ⓘ</span>
+        <p className="text-xs text-slate-700">
           This is a read-only replay. No new analysis is being performed.
         </p>
       </div>
