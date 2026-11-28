@@ -236,7 +236,7 @@ function HighlightCard({ icon: Icon, label, value, sub, tone }) {
   }[tone];
 
   return (
-    <div className={`rounded-xl border p-4 ${tones.box}`}>
+    <div className={`h-full min-w-0 rounded-xl border p-4 ${tones.box}`}>
       <div className="flex items-start gap-3">
         <div className="w-9 h-9 rounded-lg bg-white flex items-center justify-center shrink-0 shadow-sm">
           <Icon className={`w-4 h-4 ${tones.icon}`} />
@@ -245,8 +245,8 @@ function HighlightCard({ icon: Icon, label, value, sub, tone }) {
           <p className={`text-[11px] font-semibold uppercase tracking-wide mb-0.5 ${tones.label}`}>
             {label}
           </p>
-          <p className="text-base font-bold text-gray-900">{value}</p>
-          {sub && <p className={`text-xs ${tones.sub}`}>{sub}</p>}
+          <p className="whitespace-nowrap text-base font-bold text-gray-900">{value}</p>
+          {sub && <p className={`truncate text-xs ${tones.sub}`}>{sub}</p>}
         </div>
       </div>
     </div>
@@ -764,7 +764,7 @@ export default function ReplayMode() {
               </div>
 
               {/* Session Highlights */}
-              <div className="lg:col-span-2 min-w-0">
+              <div className="min-w-0 lg:col-span-2 xl:col-span-3">
                 <div className={`${CARD_CLASS} p-6`}>
                   <AccentBar />
                   <div className="flex items-center gap-2 mb-5">
@@ -773,7 +773,7 @@ export default function ReplayMode() {
                       Session Highlights
                     </h3>
                   </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 auto-rows-fr">
                     <HighlightCard
                       icon={AlertTriangle}
                       tone="red"
