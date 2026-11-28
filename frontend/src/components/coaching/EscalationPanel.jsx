@@ -7,7 +7,7 @@ export default function EscalationPanel({ escalation, className = "" }) {
   if (!escalation) {
     return (
       <Card title="Escalation Risk" accent="red" className={className}>
-        <p className="text-sm text-gray-400 italic">
+        <p className="replay-analysis-content text-sm text-gray-400 italic">
           Escalation risk will appear here once a message is analyzed.
         </p>
       </Card>
@@ -18,7 +18,7 @@ export default function EscalationPanel({ escalation, className = "" }) {
 
   return (
     <Card title="Escalation Risk" accent="red" className={className}>
-      <div className="flex items-center gap-5">
+      <div className="replay-analysis-content flex items-center gap-5">
         <ScoreRing value={escalation.escalation_risk_score} label="/ 100" tone={ringTone} />
         <div>
           <Badge tone={ringTone}>{escalation.risk_level}</Badge>

@@ -39,7 +39,7 @@ export default function SentimentPanel({ sentiment, sentimentHistory, className 
   if (!sentiment) {
     return (
       <Card title="Sentiment & Intent" accent="green" className={className}>
-        <p className="text-sm text-gray-400 italic">
+        <p className="replay-analysis-content text-sm text-gray-400 italic">
           Sentiment will appear here once a message is analyzed.
         </p>
       </Card>
@@ -51,7 +51,7 @@ export default function SentimentPanel({ sentiment, sentimentHistory, className 
 
   return (
     <Card title="Sentiment & Intent" accent="green" className={className}>
-      <div className="flex items-center gap-5">
+      <div className="replay-analysis-content flex items-center gap-5">
         <ScoreRing value={sentiment.frustration_score} label="Frustration" tone={ringTone} />
         <div>
           <Badge tone={badgeTone}>{sentiment.emotional_state}</Badge>

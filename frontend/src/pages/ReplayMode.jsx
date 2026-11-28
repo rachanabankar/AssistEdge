@@ -41,6 +41,14 @@ const ROW_GRID =
 const CARD_CLASS =
   "relative bg-white rounded-2xl border border-[#d9d2f7] shadow-lg shadow-[#7c3aed]/10 overflow-hidden";
 
+const REPLAY_ANALYSIS_CARD_CLASS =
+  "lg:flex lg:flex-col lg:min-h-0 " +
+  "lg:[&>*:not(:has(>.replay-analysis-content))]:shrink-0 " +
+  "lg:[&>div:has(>.replay-analysis-content)]:flex-1 " +
+  "lg:[&>div:has(>.replay-analysis-content)]:min-h-0 " +
+  "lg:[&>div:has(>.replay-analysis-content)]:overflow-y-auto " +
+  "lg:[&>div:has(>.replay-analysis-content)]:[scrollbar-width:thin]";
+
 const CARD_HEADER_STYLE = {
   background: "linear-gradient(90deg, #ffffff 0%, #f8f7ff 60%, #f3f0ff 100%)",
   borderBottom: "1px solid #ece7fa",
@@ -734,25 +742,25 @@ export default function ReplayMode() {
             </div>
 
             {/* Main grid */}
-            <div className="grid grid-cols-1 lg:grid-cols-3 items-stretch gap-6">
-              <div className="relative min-w-0 lg:col-span-2 lg:min-h-[420px]">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              <div className="contents items-stretch gap-6 lg:col-span-3 lg:grid lg:h-[700px] lg:grid-cols-3 lg:grid-rows-[minmax(0,1fr)]">
                 <ReplayConversationPanel
                   messages={messages}
                   currentTurnIndex={currentTurnIndex}
-                  className="lg:absolute lg:inset-0"
+                  className="min-w-0 lg:col-span-2 lg:h-full lg:min-h-0"
                 />
-              </div>
 
-              <div className="order-last lg:order-none flex flex-col gap-6 min-w-0">
-                <SentimentPanel
-                  sentiment={activeSentiment}
-                  sentimentHistory={sentimentHistory}
-                  className="overflow-visible!"
-                />
-                <EscalationPanel
-                  escalation={activeEscalation}
-                  className="overflow-visible!"
-                />
+                <div className="order-last lg:order-none flex flex-col gap-6 min-w-0 lg:h-full lg:min-h-0">
+                  <SentimentPanel
+                    sentiment={activeSentiment}
+                    sentimentHistory={sentimentHistory}
+                    className={`${REPLAY_ANALYSIS_CARD_CLASS} lg:flex-[42]`}
+                  />
+                  <EscalationPanel
+                    escalation={activeEscalation}
+                    className={`${REPLAY_ANALYSIS_CARD_CLASS} lg:flex-[58]`}
+                  />
+                </div>
               </div>
 
               {/* Session Highlights */}

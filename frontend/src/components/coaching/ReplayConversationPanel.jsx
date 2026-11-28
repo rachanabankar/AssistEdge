@@ -2,7 +2,13 @@ import { User, Play } from "lucide-react";
 import Card from "../common/Card";
 
 export default function ReplayConversationPanel({ messages, currentTurnIndex, className = "" }) {
-  const cardClassName = `flex flex-col lg:[&_div:has(>.replay-transcript-messages)]:flex lg:[&_div:has(>.replay-transcript-messages)]:flex-1 lg:[&_div:has(>.replay-transcript-messages)]:min-h-0 lg:[&_div:has(>.replay-transcript-messages)]:flex-col ${className}`;
+  const cardClassName = `flex flex-col
+    lg:[&>*:not(:has(>.replay-transcript-messages))]:shrink-0
+    lg:[&>div:has(>.replay-transcript-messages)]:flex
+    lg:[&>div:has(>.replay-transcript-messages)]:flex-1
+    lg:[&>div:has(>.replay-transcript-messages)]:min-h-0
+    lg:[&>div:has(>.replay-transcript-messages)]:flex-col
+    ${className}`;
 
   if (!messages || messages.length === 0) {
     return (
@@ -18,7 +24,7 @@ export default function ReplayConversationPanel({ messages, currentTurnIndex, cl
 
   return (
     <Card title="Conversation Transcript" accent="purple" className={cardClassName}>
-      <div className="replay-transcript-messages max-h-[480px] overflow-y-auto pr-1 lg:max-h-none lg:flex-1 lg:min-h-0">
+      <div className="replay-transcript-messages overflow-y-auto pr-1 max-lg:max-h-[480px] lg:flex-1 lg:min-h-0">
         {visibleMessages.map((m, i) => {
           const isCurrent = i === currentTurnIndex;
           const isAgent = m.sender === "agent";
