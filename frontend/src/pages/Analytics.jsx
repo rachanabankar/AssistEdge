@@ -547,6 +547,17 @@ function Analytics() {
   }
 
   const analyticsData = data;
+  const sentiment = analyticsData.sentiment;
+  const sentimentSegments = [
+    { label: "Positive", value: sentiment.positive, color: "#10b981" },
+    { label: "Neutral", value: sentiment.neutral, color: "#94a3b8" },
+    { label: "Negative", value: sentiment.negative, color: "#f43f5e" },
+  ];
+  const sentimentTotal = sentimentSegments.reduce((total, { value }) => total + value, 0);
+  const dominantMood = sentimentSegments.reduce((highest, segment) =>
+    segment.value > highest.value ? segment : highest
+  );
+  let sentimentOffset = 0;
 
   const modeSimulator = analyticsData.modes.simulator || 0;
   const modeManual = analyticsData.modes.manual || 0;
@@ -1098,10 +1109,45 @@ function Analytics() {
       {/* BOTTOM ROW */}
       <section className="analytics-grid-bottom" style={{ position: "relative", zIndex: 1 }}>
         {/* SENTIMENT */}
-        <div className="analytics-card sentiment-card">
+        <div className="analytics-card sentiment-card flex h-full flex-col">
           <div className="card-header">
             <h3>Sentiment Overview</h3>
           </div>
+
+          <svg
+            className="mx-auto block shrink-0"
+            width="160"
+            height="160"
+            viewBox="0 0 160 160"
+            aria-hidden="true"
+          >
+            <g fill="none" strokeWidth="14" transform="rotate(-90 80 80)">
+              <circle cx="80" cy="80" r="70" stroke="#eef0f8" />
+              {sentimentSegments.filter(({ value }) => value > 0).map(({ label, value, color }) => {
+                const length = (value / sentimentTotal) * 100;
+                const offset = sentimentOffset;
+                sentimentOffset += length;
+                return (
+                  <circle
+                    key={label}
+                    cx="80"
+                    cy="80"
+                    r="70"
+                    pathLength="100"
+                    stroke={color}
+                    strokeDasharray={`${length} 100`}
+                    strokeDashoffset={-offset}
+                  />
+                );
+              })}
+            </g>
+            <text x="80" y="79" textAnchor="middle" fill="var(--ink)" fontSize="24" fontWeight="800">
+              {sentiment.positive}%
+            </text>
+            <text x="80" y="99" textAnchor="middle" fill="var(--muted)" fontSize="12" fontWeight="600">
+              Positive
+            </text>
+          </svg>
 
           <div className="sentiment-list">
             <div className="sentiment-row">
@@ -1152,6 +1198,13 @@ function Analytics() {
               <strong>{analyticsData.sentiment.negative}%</strong>
             </div>
           </div>
+
+          <dl className="mx-5 mt-auto border-t border-[var(--border)] pt-4 pb-4 text-xs">
+            <dt className="text-[var(--muted)]">Dominant mood</dt>
+            <dd className="mt-1 font-semibold text-[var(--ink)]">
+              {sentimentTotal > 0 ? dominantMood.label : "—"}
+            </dd>
+          </dl>
         </div>
 
         {/* ESCALATIONS */}
