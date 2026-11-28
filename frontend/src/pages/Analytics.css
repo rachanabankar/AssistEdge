@@ -262,11 +262,12 @@
 .line-chart {
   display: flex;
   height: 220px;
-  padding: 22px 22px 10px 15px;
+  padding: 24px 22px 10px 15px;
   box-sizing: border-box;
 }
 
 .chart-y-axis {
+  position: relative;
   width: 30px;
   display: flex;
   flex-direction: column;

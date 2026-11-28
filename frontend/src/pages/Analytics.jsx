@@ -559,21 +559,16 @@ function Analytics() {
   const totalEscalations = analyticsData.totalEscalations;
 
   const sessionsMax = Math.max(...analyticsData.sessions, 1);
-  const yAxisMax = Math.ceil(sessionsMax / 30) * 30 || 30;
+  const yAxisMax = Math.max(20, Math.ceil(sessionsMax / 4) * 4);
   const chartWidth = 700;
   const chartHeight = 250;
-  const topPadding = 20;
-  const bottomPadding = 20;
 
   const points = analyticsData.sessions.map((value, index) => {
     const x =
       analyticsData.sessions.length > 1
         ? (index / (analyticsData.sessions.length - 1)) * chartWidth
         : 0;
-    const y =
-      chartHeight -
-      bottomPadding -
-      (value / yAxisMax) * (chartHeight - topPadding - bottomPadding);
+    const y = chartHeight * (1 - value / yAxisMax);
     return [x, y];
   });
 
@@ -593,13 +588,11 @@ function Analytics() {
     return { index, label: analyticsData.dates[index] };
   });
 
-  const yAxisLabels = [
-    yAxisMax,
-    yAxisMax * 0.75,
-    yAxisMax * 0.5,
-    yAxisMax * 0.25,
-    0,
-  ];
+  const yAxisLabels = Array.from(
+    { length: yAxisMax / 4 + 1 },
+    (_, index) => yAxisMax - index * 4
+  );
+  const tickPosition = (value) => `calc((100% - 28px) * ${1 - value / yAxisMax})`;
 
   const rangeStart = fetchedRange.start;
   const rangeEnd = fetchedRange.end;
@@ -974,17 +967,15 @@ function Analytics() {
 
           <div className="line-chart">
             <div className="chart-y-axis">
-              {yAxisLabels.map((label, i) => (
-                <span key={i}>{Math.round(label)}</span>
+              {yAxisLabels.map((label) => (
+                <span key={label} style={{ position: "absolute", right: 0, top: tickPosition(label), transform: "translateY(-50%)" }}>{label}</span>
               ))}
             </div>
 
             <div className="chart-area">
-              <div className="grid-line line-120"></div>
-              <div className="grid-line line-90"></div>
-              <div className="grid-line line-60"></div>
-              <div className="grid-line line-30"></div>
-              <div className="grid-line line-0"></div>
+              {yAxisLabels.map((label) => (
+                <div key={label} className="grid-line" style={{ top: tickPosition(label) }} />
+              ))}
 
               <svg
                 className="sessions-svg"
