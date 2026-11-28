@@ -557,7 +557,7 @@ function Analytics() {
   const dominantMood = sentimentSegments.reduce((highest, segment) =>
     segment.value > highest.value ? segment : highest
   );
-  let sentimentOffset = 0;
+  const visibleSentimentSegments = sentimentSegments.filter(({ value }) => value > 0);
 
   const modeSimulator = analyticsData.modes.simulator || 0;
   const modeManual = analyticsData.modes.manual || 0;
@@ -1123,10 +1123,12 @@ function Analytics() {
           >
             <g fill="none" strokeWidth="14" transform="rotate(-90 80 80)">
               <circle cx="80" cy="80" r="70" stroke="#eef0f8" />
-              {sentimentSegments.filter(({ value }) => value > 0).map(({ label, value, color }) => {
+              {visibleSentimentSegments.map(({ label, value, color }, index) => {
+                const precedingTotal = visibleSentimentSegments
+                  .slice(0, index)
+                  .reduce((total, segment) => total + segment.value, 0);
                 const length = (value / sentimentTotal) * 100;
-                const offset = sentimentOffset;
-                sentimentOffset += length;
+                const offset = (precedingTotal / sentimentTotal) * 100;
                 return (
                   <circle
                     key={label}
@@ -1135,7 +1137,7 @@ function Analytics() {
                     r="70"
                     pathLength="100"
                     stroke={color}
-                    strokeDasharray={`${length} 100`}
+                    strokeDasharray={`${length} ${100 - length}`}
                     strokeDashoffset={-offset}
                   />
                 );
