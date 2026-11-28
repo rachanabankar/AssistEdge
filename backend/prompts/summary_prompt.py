@@ -26,9 +26,24 @@ Rules:
 - Write the summary so it makes sense on its own. Cover what the customer wanted, what the agent \
 did, how the conversation ended, and the outcome. Refer to the participants as "the customer" and \
 "the agent". Never guess details. If the transcript does not establish the outcome, say so.
-- "resolution_score" reflects whether the customer's stated issue was actually resolved by the \
-end of the conversation, not just whether their tone improved. A conversation that ends with the \
-customer still unresolved but calmer should NOT score high.
+- Score "resolution_score" from 0 to 100 using only the transcript and persisted sentiment and \
+escalation data. Use the rubric below. When bands overlap, apply the lower band supported by the \
+evidence. An absent closing message must neither raise nor lower the score. Assess the outcome \
+from the available exchange and do not infer satisfaction or frustration from silence.
+  - 80-100: The agent fully addressed the issue with accurate information, and the customer ended \
+satisfied or neutral-polite, such as by thanking the agent or acknowledging the next steps.
+  - 60-79: The agent mostly addressed the issue, with a gap such as a missing detail, a slow \
+answer, or a minor tone issue.
+  - 30-59: The agent only partly addressed the issue, or the customer ended frustrated or unsure.
+  - 0-29: The agent did not address the issue, gave wrong information, or the customer escalated.
+- When the agent has addressed the issue, the customer thanking the agent or saying they will \
+follow the next steps counts as acknowledgment of resolution. An explicit "it is resolved" is \
+not required. Use the full exchange to distinguish acknowledgment from a polite sign-off while \
+the issue is still open.
+- Good example (92): The agent gives accurate password-reset steps, the customer says the steps \
+worked, and the customer thanks the agent.
+- Poor example (15): The customer asks about a duplicate charge, the agent ignores the charge, \
+and the customer asks to escalate to a supervisor.
 - "sentiment_journey" must have one entry per customer turn, built directly from the \
 frustration_score and emotional_state values already provided in the input — do not invent new \
 values that contradict them.
