@@ -519,7 +519,7 @@ export default function ManualMode() {
 
         {/* ---------- Conversation + analysis panels ---------- */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 mt-4 items-start">
-          <div className="space-y-5 min-w-0">
+          <div className="relative min-h-[420px] min-w-0 self-stretch lg:col-start-1 lg:row-start-1 lg:row-span-2">
             <ManualConversationPanel
               messages={conversationHistory}
               onSendCustomerMessage={sendCustomerMessage}
@@ -527,17 +527,20 @@ export default function ManualMode() {
               isLoading={isLoading}
             />
 
+          </div>
+          <div className="min-w-0 lg:col-start-1 lg:row-start-3">
             <CoachingPanel coaching={coaching} />
           </div>
-
-          <div className="space-y-5 min-w-0">
+          <div className="min-w-0 lg:col-start-2 lg:row-start-1">
             <SentimentPanel
               sentiment={sentiment}
               sentimentHistory={sentimentHistory}
             />
-
+          </div>
+          <div className="min-w-0 lg:col-start-2 lg:row-start-2">
             <EscalationPanel escalation={escalation} />
-
+          </div>
+          <div className="min-w-0 lg:col-start-2 lg:row-start-3">
             <KnowledgeBasePanel sessionId={sessionId} />
           </div>
         </div>
