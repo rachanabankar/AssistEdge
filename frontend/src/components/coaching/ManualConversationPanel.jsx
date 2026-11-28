@@ -14,7 +14,7 @@ export default function ManualConversationPanel({
   return (
     <Card
       accent="blue"
-      className="flex flex-col h-[600px] max-h-[70vh] min-h-0 overflow-hidden self-start"
+      className="flex flex-col h-[850px] max-h-[calc(100vh-8rem)] min-h-0 overflow-hidden self-start"
       contentClassName="flex flex-col flex-1 min-h-0 overflow-hidden"
     >
       <div className="flex flex-col flex-1 min-h-0">

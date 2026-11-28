@@ -28,7 +28,7 @@ export default function ConversationPanel({ messages = [], onSend, isLoading }) 
   return (
     <Card
       title="Conversation"
-      className="flex flex-col h-[600px] max-h-[70vh] min-h-0 overflow-hidden self-start"
+      className="flex flex-col h-[850px] max-h-[calc(100vh-8rem)] min-h-0 overflow-hidden self-start"
       contentClassName="flex flex-col flex-1 min-h-0 overflow-hidden"
     >
       <div ref={listRef} onScroll={onScroll} className="flex-1 min-h-0 overflow-y-auto space-y-4">
