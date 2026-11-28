@@ -735,21 +735,23 @@ export default function ReplayMode() {
 
             {/* Main grid */}
             <div className="grid grid-cols-1 lg:grid-cols-3 items-stretch gap-6">
-              <ReplayConversationPanel
-                messages={messages}
-                currentTurnIndex={currentTurnIndex}
-                className="lg:col-span-2 min-w-0"
-              />
+              <div className="relative min-w-0 lg:col-span-2 lg:min-h-[420px]">
+                <ReplayConversationPanel
+                  messages={messages}
+                  currentTurnIndex={currentTurnIndex}
+                  className="lg:absolute lg:inset-0"
+                />
+              </div>
 
               <div className="order-last lg:order-none flex flex-col gap-6 min-w-0">
                 <SentimentPanel
                   sentiment={activeSentiment}
                   sentimentHistory={sentimentHistory}
-                  className="lg:flex-1 lg:min-h-0 lg:overflow-y-auto"
+                  className="overflow-visible!"
                 />
                 <EscalationPanel
                   escalation={activeEscalation}
-                  className="lg:flex-1 lg:min-h-0 lg:overflow-y-auto"
+                  className="overflow-visible!"
                 />
               </div>
 

@@ -2,7 +2,7 @@ import { User, Play } from "lucide-react";
 import Card from "../common/Card";
 
 export default function ReplayConversationPanel({ messages, currentTurnIndex, className = "" }) {
-  const cardClassName = `h-full flex flex-col [&_div:has(>.replay-transcript-messages)]:flex [&_div:has(>.replay-transcript-messages)]:flex-1 [&_div:has(>.replay-transcript-messages)]:min-h-0 [&_div:has(>.replay-transcript-messages)]:flex-col ${className}`;
+  const cardClassName = `flex flex-col lg:[&_div:has(>.replay-transcript-messages)]:flex lg:[&_div:has(>.replay-transcript-messages)]:flex-1 lg:[&_div:has(>.replay-transcript-messages)]:min-h-0 lg:[&_div:has(>.replay-transcript-messages)]:flex-col ${className}`;
 
   if (!messages || messages.length === 0) {
     return (
@@ -18,7 +18,7 @@ export default function ReplayConversationPanel({ messages, currentTurnIndex, cl
 
   return (
     <Card title="Conversation Transcript" accent="purple" className={cardClassName}>
-      <div className="replay-transcript-messages flex-1 min-h-0 max-h-[520px] overflow-y-auto pr-1">
+      <div className="replay-transcript-messages max-h-[480px] overflow-y-auto pr-1 lg:max-h-none lg:flex-1 lg:min-h-0">
         {visibleMessages.map((m, i) => {
           const isCurrent = i === currentTurnIndex;
           const isAgent = m.sender === "agent";
@@ -77,7 +77,7 @@ export default function ReplayConversationPanel({ messages, currentTurnIndex, cl
         })}
       </div>
 
-      <div className="flex items-center gap-2 bg-indigo-50 border border-indigo-100 rounded-lg px-3 py-2.5 mt-4">
+      <div className="flex shrink-0 items-center gap-2 bg-indigo-50 border border-indigo-100 rounded-lg px-3 py-2.5">
         <span className="text-indigo-500 text-sm">ⓘ</span>
         <p className="text-xs text-indigo-700">
           This is a read-only replay. No new analysis is being performed.
