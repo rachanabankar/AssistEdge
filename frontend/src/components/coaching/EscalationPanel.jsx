@@ -3,10 +3,12 @@ import Badge from "../common/Badge";
 import ScoreRing from "../common/ScoreRing";
 import { getScoreTone } from "../../utils/tone";
 
-export default function EscalationPanel({ escalation }) {
+export default function EscalationPanel({ escalation, className = "" }) {
+  const cardClassName = className ? `h-full flex flex-col ${className}` : undefined;
+
   if (!escalation) {
     return (
-      <Card title="Escalation Risk" accent="red">
+      <Card title="Escalation Risk" accent="red" className={cardClassName}>
         <p className="text-sm text-gray-400 italic">
           Escalation risk will appear here once a message is analyzed.
         </p>
@@ -17,7 +19,7 @@ export default function EscalationPanel({ escalation }) {
   const ringTone = getScoreTone(escalation.escalation_risk_score);
 
   return (
-    <Card title="Escalation Risk" accent="red">
+    <Card title="Escalation Risk" accent="red" className={cardClassName}>
       <div className="flex items-center gap-5">
         <ScoreRing value={escalation.escalation_risk_score} label="/ 100" tone={ringTone} />
         <div>

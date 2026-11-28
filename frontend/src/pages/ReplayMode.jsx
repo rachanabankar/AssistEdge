@@ -734,11 +734,27 @@ export default function ReplayMode() {
             </div>
 
             {/* Main grid */}
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-              <div className="lg:col-span-2 min-w-0 space-y-6">
-                <ReplayConversationPanel messages={messages} currentTurnIndex={currentTurnIndex} />
+            <div className="grid grid-cols-1 lg:grid-cols-3 items-stretch gap-6">
+              <ReplayConversationPanel
+                messages={messages}
+                currentTurnIndex={currentTurnIndex}
+                className="lg:col-span-2 min-w-0"
+              />
 
-                {/* Session Highlights */}
+              <div className="order-last lg:order-none flex flex-col gap-6 min-w-0">
+                <SentimentPanel
+                  sentiment={activeSentiment}
+                  sentimentHistory={sentimentHistory}
+                  className="lg:flex-1 lg:min-h-0 lg:overflow-y-auto"
+                />
+                <EscalationPanel
+                  escalation={activeEscalation}
+                  className="lg:flex-1 lg:min-h-0 lg:overflow-y-auto"
+                />
+              </div>
+
+              {/* Session Highlights */}
+              <div className="lg:col-span-2 min-w-0">
                 <div className={`${CARD_CLASS} p-6`}>
                   <AccentBar />
                   <div className="flex items-center gap-2 mb-5">
@@ -786,11 +802,6 @@ export default function ReplayMode() {
                     />
                   </div>
                 </div>
-              </div>
-
-              <div className="space-y-6 min-w-0">
-                <SentimentPanel sentiment={activeSentiment} sentimentHistory={sentimentHistory} />
-                <EscalationPanel escalation={activeEscalation} />
               </div>
             </div>
           </>

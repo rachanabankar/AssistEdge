@@ -35,10 +35,12 @@ function FrustrationTrend({ history }) {
   );
 }
 
-export default function SentimentPanel({ sentiment, sentimentHistory }) {
+export default function SentimentPanel({ sentiment, sentimentHistory, className = "" }) {
+  const cardClassName = className ? `h-full flex flex-col ${className}` : undefined;
+
   if (!sentiment) {
     return (
-      <Card title="Sentiment & Intent" accent="green">
+      <Card title="Sentiment & Intent" accent="green" className={cardClassName}>
         <p className="text-sm text-gray-400 italic">
           Sentiment will appear here once a message is analyzed.
         </p>
@@ -50,7 +52,7 @@ export default function SentimentPanel({ sentiment, sentimentHistory }) {
   const badgeTone = getEmotionTone(sentiment.emotional_state);
 
   return (
-    <Card title="Sentiment & Intent" accent="green">
+    <Card title="Sentiment & Intent" accent="green" className={cardClassName}>
       <div className="flex items-center gap-5">
         <ScoreRing value={sentiment.frustration_score} label="Frustration" tone={ringTone} />
         <div>
