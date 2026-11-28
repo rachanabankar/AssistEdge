@@ -412,22 +412,50 @@ function getInsights(analyticsData) {
   });
 
   // Slot 4: resolution rate trend
-  if (resolutionRateDelta?.isNew) {
+  const resolutionRate = analyticsData.resolutionRate;
+  const delta = resolutionRateDelta?.value;
+  if (analyticsData.totalSessions === 0) {
     insights.push({
       icon: "↗",
       color: "purple",
-      title: "Resolution rate — new this period",
-      body: "No prior period data to compare resolution rate against.",
+      title: "Resolution rate",
+      body: "Not enough scored sessions to calculate a resolution rate.",
     });
-  } else if (resolutionRateDelta) {
-    const up = resolutionRateDelta.value >= 0;
+  } else if (resolutionRateDelta?.isNew) {
     insights.push({
-      icon: up ? "↗" : "↘",
-      color: up ? "purple" : "rose",
-      title: up ? "Resolution rate improved" : "Resolution rate declined",
-      body: up
-        ? "Coaching is helping improve successful resolutions."
-        : "Resolution rate dropped compared to the previous period.",
+      icon: "↗",
+      color: "purple",
+      title: "Resolution rate: new this period",
+      body: "No prior period rate to compare against.",
+    });
+  } else if (resolutionRate === 0 && analyticsData.avgResolutionScore === 0) {
+    // The response reports zero for both unscored periods and all-zero scores.
+    insights.push({
+      icon: "↗",
+      color: "purple",
+      title: "Resolution rate",
+      body: "The resolution rate is unavailable.",
+    });
+  } else if (delta > 0) {
+    insights.push({
+      icon: "↗",
+      color: "purple",
+      title: "Resolution rate improved",
+      body: `${resolutionRate}% of scored sessions reached 70+, up from the previous period.`,
+    });
+  } else if (delta < 0) {
+    insights.push({
+      icon: "↘",
+      color: "rose",
+      title: "Resolution rate declined",
+      body: `${resolutionRate}% of scored sessions reached 70+, down from the previous period.`,
+    });
+  } else if (delta === 0) {
+    insights.push({
+      icon: "↗",
+      color: "purple",
+      title: "Resolution rate unchanged",
+      body: `${resolutionRate}% of scored sessions reached 70+ in both periods.`,
     });
   }
 
