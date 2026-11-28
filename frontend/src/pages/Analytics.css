@@ -566,76 +566,70 @@
    ESCALATIONS
 ========================= */
 
-.escalation-card {
-  min-height: 275px;
+@media (width > 1200px) {
+  .escalation-card {
+    contain: size;
+  }
 }
 
 .bar-chart {
-  height: 175px;
-  padding: 25px 20px 0;
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-around;
-  gap: 8px;
-  box-sizing: border-box;
-  /* FIX: .bar-column previously used `flex: 1` with no min-width, so
-     flexbox refused to shrink columns below their intrinsic content width
-     (the fixed 18px .bar-wrapper plus the nowrap date label). At 30 columns
-     that intrinsic total is far wider than the card, and the parent
-     .analytics-card's overflow:hidden was silently clipping the excess.
-     7-day view happened to fit under that same math, so it looked fine by
-     accident. Now the row scrolls horizontally instead of being cut off,
-     and 7-day is untouched since it never needs to scroll. */
-  overflow-x: auto;
-  overflow-y: hidden;
+  margin: 18px 20px 18px;
+  align-items: stretch;
+  gap: min(2px, calc(20% / var(--day-count)));
+}
+
+@media (max-width: 1200px) {
+  .bar-chart {
+    flex-basis: 139px;
+  }
 }
 
 .bar-column {
-  height: 100%;
-  flex: 1 0 auto;
-  /* NEW: keeps a legible minimum width per bar at 30 days instead of being
-     crushed to nothing; combined with overflow-x: auto above, extra columns
-     scroll rather than clip. */
-  min-width: 26px;
+  position: relative;
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
   align-items: center;
-  gap: 6px;
 }
 
-.bar-value {
-  color: #777e92;
-  font-size: 9px;
-  font-weight: 600;
-}
-
-.bar-wrapper {
-  height: 110px;
-  width: 18px;
-  display: flex;
-  align-items: flex-end;
-}
-
-.bar {
+.bar,
+.bar-stub {
+  position: relative;
   width: 100%;
-  background: linear-gradient(180deg, #6366f1, #4f46e5);
-  border-radius: 5px 5px 2px 2px;
-  min-height: 5px;
+  max-width: 22px;
 }
 
-.bar-column span {
-  color: #8c93a6;
-  font-size: 8px;
+.bar-stub {
+  height: 3px;
+  border-radius: 2px;
+  background: #e2e8f0;
+}
+
+.bar-value,
+.bar-date {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
   white-space: nowrap;
 }
 
+.bar-value {
+  bottom: calc(100% + 2px);
+}
+
+.bar-date {
+  top: calc(100% + 3px);
+}
+
 .total-escalations {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 4px 12px;
   border-top: 1px solid #f0f1f5;
   margin-top: 12px;
   padding: 14px 20px;
-  color: #777e92;
-  font-size: 11px;
 }
 
 .total-escalations strong {

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useCallback, useState, useEffect } from "react";
 import "./Analytics.css";
 import { analyticsApi } from "../services/api";
 
@@ -202,8 +202,8 @@ const THEME_CSS = `
   font-weight: 700;
   color: var(--ink);
 }
-.analytics-page .progress {
-  height: 9px;
+.analytics-page .sentiment-card .progress {
+  height: calc(var(--spacing) * 2.5);
   border-radius: 999px;
   background: #eeedf8;
   overflow: hidden;
@@ -228,18 +228,13 @@ const THEME_CSS = `
   border-radius: 8px 8px 0 0;
   transition: height .5s ease;
 }
-/* No stub when a day has zero escalations */
-.analytics-page .bar[style*="height: 0%"] {
-  min-height: 0 !important;
-  display: none;
-}
 .analytics-page .bar-value {
-  font-size: 12px;
+  font-size: 10px;
   font-weight: 600;
   color: var(--text);
 }
 .analytics-page .bar-column > span {
-  font-size: 11px;
+  font-size: 9px;
   font-weight: 400;
   color: var(--faint);
 }
@@ -471,6 +466,14 @@ function Analytics() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [fetchedRange, setFetchedRange] = useState({ start: null, end: null });
+  const [escalationChartWidth, setEscalationChartWidth] = useState(0);
+  const measureEscalationChart = useCallback((chart) => {
+    if (!chart) return;
+    setEscalationChartWidth(chart.clientWidth);
+    const observer = new ResizeObserver(([entry]) => setEscalationChartWidth(entry.contentRect.width));
+    observer.observe(chart);
+    return () => observer.disconnect();
+  }, []);
 
   const [customRange, setCustomRange] = useState(() => {
     const stored = loadStoredRange();
@@ -568,6 +571,10 @@ function Analytics() {
   const manualPercent = totalModes ? (modeManual / totalModes) * 100 : 0;
 
   const totalEscalations = analyticsData.totalEscalations;
+  const { dates, escalations } = analyticsData;
+  const peakCount = Math.max(0, ...escalations);
+  const peakDate = dates[escalations.indexOf(peakCount)];
+  const escalationTickStep = Math.max(4, Math.ceil((36 * escalations.length) / (escalationChartWidth || 200)));
 
   const sessionsMax = Math.max(...analyticsData.sessions, 1);
   const yAxisMax = Math.max(20, Math.ceil(sessionsMax / 4) * 4);
@@ -1114,16 +1121,16 @@ function Analytics() {
             <h3>Sentiment Overview</h3>
           </div>
 
-          <div className="flex items-center gap-5 px-3 py-4">
+          <div className="flex min-h-0 flex-1 items-center gap-2 px-2 min-[1450px]:gap-5">
             <svg
-              className="block shrink-0"
-              width="110"
-              height="110"
-              viewBox="0 0 110 110"
+              className="block h-auto max-w-[calc(100%-9rem)] shrink-0"
+              width="140"
+              height="140"
+              viewBox="0 0 140 140"
               aria-hidden="true"
             >
-              <g fill="none" strokeWidth="10" transform="rotate(-90 55 55)">
-                <circle cx="55" cy="55" r="49" stroke="#eef0f8" />
+              <g fill="none" strokeWidth="12" transform="rotate(-90 70 70)">
+                <circle cx="70" cy="70" r="62" stroke="#eef0f8" />
                 {visibleSentimentSegments.map(({ label, value, color }, index) => {
                   const precedingTotal = visibleSentimentSegments
                     .slice(0, index)
@@ -1133,9 +1140,9 @@ function Analytics() {
                   return (
                     <circle
                       key={label}
-                      cx="55"
-                      cy="55"
-                      r="49"
+                      cx="70"
+                      cy="70"
+                      r="62"
                       pathLength="100"
                       stroke={color}
                       strokeDasharray={`${length} ${100 - length}`}
@@ -1144,17 +1151,17 @@ function Analytics() {
                   );
                 })}
               </g>
-              <text x="55" y="54" textAnchor="middle" fill="var(--ink)" fontSize="18" fontWeight="800">
+              <text x="70" y="69" textAnchor="middle" fill="var(--ink)" fontSize="23" fontWeight="800">
                 {sentiment.positive}%
               </text>
-              <text x="55" y="69" textAnchor="middle" fill="var(--muted)" fontSize="10" fontWeight="600">
+              <text x="70" y="88" textAnchor="middle" fill="var(--muted)" fontSize="12" fontWeight="600">
                 Positive
               </text>
             </svg>
 
-            <div className="sentiment-list gap-3 gap-x-1">
+            <div className="sentiment-list gap-4 gap-x-1">
               <div className="sentiment-row">
-                <div className="sentiment-title">
+                <div className="sentiment-title w-20">
                   <span className="sentiment-icon positive-icon">↑</span>
                   <span>Positive</span>
                 </div>
@@ -1170,7 +1177,7 @@ function Analytics() {
               </div>
 
               <div className="sentiment-row">
-                <div className="sentiment-title">
+                <div className="sentiment-title w-20">
                   <span className="sentiment-icon neutral-icon">—</span>
                   <span>Neutral</span>
                 </div>
@@ -1186,7 +1193,7 @@ function Analytics() {
               </div>
 
               <div className="sentiment-row">
-                <div className="sentiment-title">
+                <div className="sentiment-title w-20">
                   <span className="sentiment-icon negative-icon">↓</span>
                   <span>Negative</span>
                 </div>
@@ -1212,40 +1219,38 @@ function Analytics() {
         </div>
 
         {/* ESCALATIONS */}
-        <div className="analytics-card escalation-card">
+        <div className="analytics-card escalation-card flex h-full min-h-0 flex-col overflow-hidden">
           <div className="card-header">
             <h3>Escalations Over Time</h3>
           </div>
 
-          <div className="bar-chart">
-            {analyticsData.escalations.map((value, index) => (
-              <div className="bar-column" key={index}>
-                <div className="bar-value">{value}</div>
-
-                <div className="bar-wrapper">
-                  <div
-                    className="bar"
-                    style={{
-                      height: `${(value / Math.max(...analyticsData.escalations, 1)) * 100}%`,
-                    }}
-                  ></div>
-                </div>
-
-                <span>{(() => {
-                  const tick = dateTicks.findIndex((entry) => entry.index === index);
-                  if (tick < 0) return "\u00a0";
-                  const label = dateTicks[tick].label;
-                  return label.slice(3) === dateTicks[tick - 1]?.label.slice(3) ? label.slice(0, 2) : label;
-                })()}</span>
+          <div
+            ref={measureEscalationChart}
+            className="bar-chart flex min-h-0 flex-1"
+            style={{ "--day-count": escalations.length || 1 }}
+          >
+            {escalations.map((value, index) => (
+              <div className="bar-column min-w-0 flex-1" key={index} title={`${dates[index]}: ${value}`}>
+                {value > 0 ? (
+                  <div className="bar" style={{ height: `${(value / peakCount) * 100}%` }}>
+                    <span className="bar-value">{value}</span>
+                  </div>
+                ) : (
+                  <div className="bar-stub" />
+                )}
+                {index % escalationTickStep === 0 && <span className="bar-date">{dates[index]}</span>}
               </div>
             ))}
           </div>
 
           <div className="total-escalations">
-            Total Escalations:
-            <strong style={{ color: totalEscalations > 0 ? "#be123c" : "#047857" }}>
-              {totalEscalations}
-            </strong>
+            <span>
+              Total Escalations:
+              <strong style={{ color: totalEscalations > 0 ? "#be123c" : "#047857" }}>
+                {totalEscalations}
+              </strong>
+            </span>
+            {peakDate && <span>Peak day: {peakDate} ({peakCount})</span>}
           </div>
         </div>
 
