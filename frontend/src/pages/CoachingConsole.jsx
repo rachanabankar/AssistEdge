@@ -501,7 +501,7 @@ export default function CoachingConsole() {
         <div className="min-w-0 lg:col-start-2 lg:row-start-1">
           <SentimentPanel sentiment={sentiment} sentimentHistory={sentimentHistory} />
         </div>
-        <div className="min-w-0 lg:col-start-2 lg:row-start-2">
+        <div className="flex min-w-0 self-stretch flex-col [&>div]:flex-1 lg:col-start-2 lg:row-start-2">
           <EscalationPanel escalation={escalation} />
         </div>
         <div className="min-w-0 lg:col-start-2 lg:row-start-3">
