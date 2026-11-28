@@ -203,7 +203,6 @@ const THEME_CSS = `
   color: var(--ink);
 }
 .analytics-page .sentiment-card .progress {
-  height: calc(var(--spacing) * 2.5);
   border-radius: 999px;
   background: #eeedf8;
   overflow: hidden;
@@ -1166,7 +1165,7 @@ function Analytics() {
                   <span>Positive</span>
                 </div>
 
-                <div className="progress">
+                <div className="progress h-2.5">
                   <div
                     className="progress-fill green-fill"
                     style={{ width: `${analyticsData.sentiment.positive}%` }}
@@ -1182,7 +1181,7 @@ function Analytics() {
                   <span>Neutral</span>
                 </div>
 
-                <div className="progress">
+                <div className="progress h-2.5">
                   <div
                     className="progress-fill blue-fill"
                     style={{ width: `${analyticsData.sentiment.neutral}%` }}
@@ -1198,7 +1197,7 @@ function Analytics() {
                   <span>Negative</span>
                 </div>
 
-                <div className="progress">
+                <div className="progress h-2.5">
                   <div
                     className="progress-fill orange-fill"
                     style={{ width: `${analyticsData.sentiment.negative}%` }}

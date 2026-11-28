@@ -519,7 +519,6 @@
 }
 
 .progress {
-  height: 7px;
   background: #eceef5;
   border-radius: 10px;
   overflow: hidden;
@@ -575,7 +574,8 @@
 .bar-chart {
   margin: 18px 20px 18px;
   align-items: stretch;
-  gap: min(2px, calc(20% / var(--day-count)));
+  /* Keep the 4px gap where space allows and reserve width for dense ranges. */
+  gap: min(4px, calc(50% / var(--day-count)));
 }
 
 @media (max-width: 1200px) {
