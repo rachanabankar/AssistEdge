@@ -1114,16 +1114,16 @@ function Analytics() {
             <h3>Sentiment Overview</h3>
           </div>
 
-          <div className="flex items-center gap-2 px-3 py-4">
+          <div className="flex items-center gap-5 px-3 py-4">
             <svg
               className="block shrink-0"
-              width="120"
-              height="120"
-              viewBox="0 0 120 120"
+              width="110"
+              height="110"
+              viewBox="0 0 110 110"
               aria-hidden="true"
             >
-              <g fill="none" strokeWidth="8" transform="rotate(-90 60 60)">
-                <circle cx="60" cy="60" r="54" stroke="#eef0f8" />
+              <g fill="none" strokeWidth="10" transform="rotate(-90 55 55)">
+                <circle cx="55" cy="55" r="49" stroke="#eef0f8" />
                 {visibleSentimentSegments.map(({ label, value, color }, index) => {
                   const precedingTotal = visibleSentimentSegments
                     .slice(0, index)
@@ -1133,9 +1133,9 @@ function Analytics() {
                   return (
                     <circle
                       key={label}
-                      cx="60"
-                      cy="60"
-                      r="54"
+                      cx="55"
+                      cy="55"
+                      r="49"
                       pathLength="100"
                       stroke={color}
                       strokeDasharray={`${length} ${100 - length}`}
@@ -1144,15 +1144,15 @@ function Analytics() {
                   );
                 })}
               </g>
-              <text x="60" y="59" textAnchor="middle" fill="var(--ink)" fontSize="18" fontWeight="800">
+              <text x="55" y="54" textAnchor="middle" fill="var(--ink)" fontSize="18" fontWeight="800">
                 {sentiment.positive}%
               </text>
-              <text x="60" y="74" textAnchor="middle" fill="var(--muted)" fontSize="10" fontWeight="600">
+              <text x="55" y="69" textAnchor="middle" fill="var(--muted)" fontSize="10" fontWeight="600">
                 Positive
               </text>
             </svg>
 
-            <div className="sentiment-list">
+            <div className="sentiment-list gap-3 gap-x-1">
               <div className="sentiment-row">
                 <div className="sentiment-title">
                   <span className="sentiment-icon positive-icon">↑</span>
@@ -1203,7 +1203,7 @@ function Analytics() {
             </div>
           </div>
 
-          <p className="mx-3 mt-auto border-t border-[var(--border)] pt-3 pb-3 text-xs text-[var(--muted)]">
+          <p className="mx-3 mt-auto border-t border-[var(--border)] pt-3 pb-3 text-sm text-[var(--muted)]">
             Dominant mood:{" "}
             <strong className="font-semibold text-[var(--ink)]">
               {sentimentTotal > 0 ? dominantMood.label : "—"}
