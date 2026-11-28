@@ -1,8 +1,8 @@
 import json
-from datetime import datetime, timedelta
+from datetime import date, datetime, time, timedelta
 from collections import defaultdict
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
 from models.database import get_db
@@ -14,6 +14,7 @@ router = APIRouter(prefix="/analytics", tags=["Analytics"])
 FRUSTRATION_POSITIVE_MAX = 33
 FRUSTRATION_NEUTRAL_MAX = 66
 RESOLVED_THRESHOLD = 70
+MAX_RANGE_DAYS = 366
 
 # All modes the frontend expects to see a key for, even when the count is 0.
 # CHANGED: "replay" removed — replay no longer creates a Session row (it's
@@ -36,29 +37,22 @@ def _parse_date_range(start_date: str = None, end_date: str = None):
     real chronological one), which could silently include/exclude rows at
     period boundaries. Now naive, to match the existing storage convention.
     """
-    if end_date:
-        end = datetime.fromisoformat(end_date).replace(
-            hour=23, minute=59, second=59
-        )
-    else:
-        end = datetime.utcnow()
-
-    if start_date:
-        start = datetime.fromisoformat(start_date).replace(
-            hour=0, minute=0, second=0
-
-        )
-    else:
-        start = end - timedelta(days=6)  # 7-day window inclusive of today
-
-    return start, end
+    try:
+        end_day = date.fromisoformat(end_date) if end_date is not None else datetime.utcnow().date()
+        start_day = date.fromisoformat(start_date) if start_date is not None else end_day - timedelta(days=6)
+        days = (end_day - start_day).days + 1
+        if not 1 <= days <= MAX_RANGE_DAYS:
+            raise ValueError(f"Range must contain 1 to {MAX_RANGE_DAYS} days")
+        # Ensure the immediately preceding comparison period is representable.
+        start_day - timedelta(days=days)
+    except (ValueError, TypeError, OverflowError) as exc:
+        raise HTTPException(status_code=422, detail=f"Invalid analytics date range: {exc}") from exc
+    return datetime.combine(start_day, time.min), datetime.combine(end_day, time.max)
 
 
 def _previous_period(start, end):
-    span = end - start
-    prev_end = start - timedelta(microseconds=1)
-    prev_start = prev_end - span
-    return prev_start, prev_end
+    days = (end.date() - start.date()).days + 1
+    return start - timedelta(days=days), start - timedelta(microseconds=1)
 
 
 def _pct_change(current, previous):

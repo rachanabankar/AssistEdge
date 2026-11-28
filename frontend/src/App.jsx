@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { useServerWake } from "./hooks/useServerWake";
+import WakingServerBanner from "./components/WakingServerBanner";
 import { Routes, Route } from "react-router-dom";
 import PublicRoute from "./components/auth/PublicRoute";
 import LandingPage from "./pages/LandingPage";
@@ -44,7 +46,10 @@ function Dashboard() {
 }
 
 function App() {
+  const serverWakeStatus = useServerWake();
   return (
+    <>
+    <WakingServerBanner status={serverWakeStatus} />
     <Routes>
       <Route path="/" element={<LandingPage />} />
       <Route path="/privacy" element={<PrivacyPolicy />} />
@@ -66,6 +71,7 @@ function App() {
         }
       />
     </Routes>
+    </>
   );
 }
 export default App;

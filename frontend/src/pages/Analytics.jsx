@@ -318,9 +318,6 @@ function toISODate(d) {
   return `${year}-${month}-${day}`;
 }
 
-// Mirrors backend RESOLVED_THRESHOLD (analytics.py).
-const RESOLUTION_STRONG_THRESHOLD = 70;
-
 // Selected range persists across unmount/remount (navigating to other pages).
 const RANGE_STORAGE_KEY = "assistedge_analytics_range";
 
@@ -329,7 +326,7 @@ function loadStoredRange() {
     const raw = localStorage.getItem(RANGE_STORAGE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
-    if (!parsed || typeof parsed.rangeDays !== "number") return null;
+    if (!parsed || typeof parsed !== "object") return null;
 
     if (parsed.customRange && parsed.customRange.start && parsed.customRange.end) {
       const start = new Date(`${parsed.customRange.start}T00:00:00`);
@@ -365,7 +362,7 @@ function getInsights(analyticsData) {
   const totalSessionsDelta = analyticsData.deltas?.totalSessions;
   const avgSessionTimeDelta = analyticsData.deltas?.avgSessionTime;
   const resolutionRateDelta = analyticsData.deltas?.resolutionRate;
-  const avgResolutionScore = analyticsData.avgResolutionScore;
+  const avgResolutionScoreDelta = analyticsData.deltas?.avgResolutionScore;
 
   // Slot 1: session volume
   if (totalSessionsDelta?.isNew) {
@@ -407,15 +404,17 @@ function getInsights(analyticsData) {
     });
   }
 
-  // Slot 3: resolution performance (absolute level, not a delta)
-  const strong = avgResolutionScore >= RESOLUTION_STRONG_THRESHOLD;
+  // Slot 3: resolution score compared with the immediately preceding period.
+  const strong = avgResolutionScoreDelta?.isNew || avgResolutionScoreDelta?.value >= 0;
   insights.push({
     icon: strong ? "✓" : "!",
     color: strong ? "green" : "rose",
-    title: strong ? "Resolution performance is strong" : "Resolution performance needs attention",
-    body: strong
-      ? "Most customer issues are being successfully resolved."
-      : "A notable share of sessions are ending without resolution.",
+    title: avgResolutionScoreDelta?.isNew ? "Resolution score is new this period"
+      : avgResolutionScoreDelta?.value === 0 ? "Resolution score is unchanged"
+      : strong ? "Resolution score improved" : "Resolution score declined",
+    body: avgResolutionScoreDelta?.isNew
+      ? "No prior period score to compare against."
+      : "Average resolution score compared with the previous period of the same length.",
   });
 
   // Slot 4: resolution rate trend
@@ -468,15 +467,22 @@ const dateInputStyle = {
 };
 
 function Analytics() {
-  const storedRange = loadStoredRange();
-
-  const [rangeDays] = useState(storedRange?.rangeDays ?? 7);
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [fetchedRange, setFetchedRange] = useState({ start: null, end: null });
 
-  const [customRange, setCustomRange] = useState(storedRange?.customRange ?? null);
+  const [customRange, setCustomRange] = useState(() => {
+    const stored = loadStoredRange();
+    if (stored?.customRange) return stored.customRange;
+    const end = new Date();
+    const start = new Date(end);
+    // Preserve the default from older saved settings without a card-level control.
+    start.setDate(end.getDate() - ((stored?.rangeDays ?? 7) - 1));
+    return { start, end };
+  });
+  const startDate = toISODate(customRange.start);
+  const endDate = toISODate(customRange.end);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [draftStart, setDraftStart] = useState("");
   const [draftEnd, setDraftEnd] = useState("");
@@ -486,7 +492,6 @@ function Analytics() {
       localStorage.setItem(
         RANGE_STORAGE_KEY,
         JSON.stringify({
-          rangeDays,
           customRange: customRange
             ? { start: toISODate(customRange.start), end: toISODate(customRange.end) }
             : null,
@@ -495,7 +500,7 @@ function Analytics() {
     } catch {
       // Storage unavailable — not persisting is fine.
     }
-  }, [rangeDays, customRange]);
+  }, [customRange]);
 
   useEffect(() => {
     let cancelled = false;
@@ -504,24 +509,11 @@ function Analytics() {
       setLoading(true);
       setError(null);
       try {
-        let start, end;
-        if (customRange) {
-          start = customRange.start;
-          end = customRange.end;
-        } else {
-          end = new Date();
-          start = new Date();
-          start.setDate(end.getDate() - (rangeDays - 1));
-        }
-
-        const res = await analyticsApi.getOverview(
-          toISODate(start),
-          toISODate(end)
-        );
+        const res = await analyticsApi.getOverview(startDate, endDate);
 
         if (!cancelled) {
           setData(res.data);
-          setFetchedRange({ start, end });
+          setFetchedRange({ start: new Date(`${startDate}T00:00:00`), end: new Date(`${endDate}T00:00:00`) });
         }
       } catch (err) {
         if (!cancelled) setError(err);
@@ -534,7 +526,7 @@ function Analytics() {
     return () => {
       cancelled = true;
     };
-  }, [rangeDays, customRange]);
+  }, [startDate, endDate]);
 
   if (loading && !data) {
     return (
@@ -658,7 +650,7 @@ function Analytics() {
         typeof analyticsData.avgResolutionScore === "number"
           ? Math.round(analyticsData.avgResolutionScore)
           : "—",
-      delta: null,
+      delta: analyticsData.deltas?.avgResolutionScore,
       icon: "★",
       tint: "linear-gradient(135deg, #fef3c7, #fde68a)",
       iconColor: "#b45309",
@@ -1118,7 +1110,6 @@ function Analytics() {
         <div className="analytics-card sentiment-card">
           <div className="card-header">
             <h3>Sentiment Overview</h3>
-            <span className="small-period">Current Data</span>
           </div>
 
           <div className="sentiment-list">
@@ -1176,7 +1167,6 @@ function Analytics() {
         <div className="analytics-card escalation-card">
           <div className="card-header">
             <h3>Escalations Over Time</h3>
-            <span className="small-period">Last {rangeDays} Days</span>
           </div>
 
           <div className="bar-chart">
@@ -1193,7 +1183,12 @@ function Analytics() {
                   ></div>
                 </div>
 
-                <span>{analyticsData.dates[index]}</span>
+                <span>{(() => {
+                  const tick = dateTicks.findIndex((entry) => entry.index === index);
+                  if (tick < 0) return "\u00a0";
+                  const label = dateTicks[tick].label;
+                  return label.slice(3) === dateTicks[tick - 1]?.label.slice(3) ? label.slice(0, 2) : label;
+                })()}</span>
               </div>
             ))}
           </div>

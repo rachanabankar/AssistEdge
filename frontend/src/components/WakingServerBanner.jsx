@@ -1,7 +1,4 @@
-import { useServerWake } from '../hooks/useServerWake'
-
-export default function WakingServerBanner() {
-  const status = useServerWake()
+export default function WakingServerBanner({ status }) {
   if (status !== 'waking') return null
 
   return (

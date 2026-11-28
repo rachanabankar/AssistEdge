@@ -1,5 +1,6 @@
 import { useState } from "react";
 import Card from "../common/Card";
+import { useConversationScroll } from "../../hooks/useConversationScroll";
 
 const BOUNCE_DOT_CLASS = "w-1.5 h-1.5 bg-indigo-500 rounded-full animate-bounce";
 
@@ -9,12 +10,13 @@ export default function ManualConversationPanel({
   onLogAgentReply,
   isLoading,
 }) {
+  const { listRef, onScroll } = useConversationScroll(messages, isLoading);
   return (
-    <Card accent="blue">
+    <Card accent="blue" className="flex h-[calc(100vh-13rem)] min-h-[420px] self-start flex-col [&>div]:flex [&>div]:h-full [&>div]:min-h-0 [&>div]:flex-col">
       <div className="flex flex-col h-full min-h-0">
 
         {/* Header */}
-        <div className="flex items-center justify-between mb-5 pb-4 border-b border-gray-100">
+        <div className="flex shrink-0 items-center justify-between mb-5 pb-4 border-b border-gray-100">
           <div>
             <h3 className="text-lg font-semibold text-gray-900">
               Conversation
@@ -31,7 +33,7 @@ export default function ManualConversationPanel({
         </div>
 
         {/* Conversation History */}
-        <div className="flex-1 min-h-[180px] max-h-[min(42vh,420px)] overflow-y-auto space-y-4 pr-2 mb-5">
+        <div ref={listRef} onScroll={onScroll} className="flex-1 min-h-0 overflow-y-auto space-y-4 pr-2 mb-5">
           {messages.length === 0 ? (
             <div className="h-full min-h-[180px] flex flex-col items-center justify-center text-center">
               <div className="w-14 h-14 rounded-2xl bg-indigo-50 flex items-center justify-center mb-3">
@@ -113,7 +115,7 @@ export default function ManualConversationPanel({
         </div>
 
         {/* Customer Message Input */}
-        <div className="border-t border-gray-100 pt-4">
+        <div className="shrink-0 border-t border-gray-100 pt-4">
           <CustomerInput
             onSubmit={onSendCustomerMessage}
             isLoading={isLoading}

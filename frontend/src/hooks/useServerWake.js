@@ -1,40 +1,32 @@
-import { useSyncExternalStore } from 'react'
+﻿import { useEffect, useState } from 'react'
+import { API_BASE_URL } from '../config/constants'
 
-const pending = new Map()
-const listeners = new Set()
-let status = 'idle'
-
-function updateStatus() {
-  const next = [...pending.values()].some((request) => request.waking) ? 'waking' : 'idle'
-  if (next === status) return
-  status = next
-  listeners.forEach((listener) => listener())
-}
-
-export function trackRequest(config) {
-  const id = Symbol('request')
-  config.serverWakeId = id
-  const request = { waking: false, timer: null }
-  request.timer = setTimeout(() => {
-    request.waking = true
-    updateStatus()
-  }, 4000)
-  pending.set(id, request)
-}
-
-export function finishRequest(config) {
-  const request = pending.get(config?.serverWakeId)
-  if (!request) return
-  clearTimeout(request.timer)
-  pending.delete(config.serverWakeId)
-  updateStatus()
-}
-
-function subscribe(listener) {
-  listeners.add(listener)
-  return () => listeners.delete(listener)
-}
+let healthRequest
 
 export function useServerWake() {
-  return useSyncExternalStore(subscribe, () => status, () => 'idle')
+  const [status, setStatus] = useState('idle')
+
+  useEffect(() => {
+    let active = true
+    const timer = setTimeout(() => {
+      if (active) setStatus('waking')
+    }, 3000)
+
+    // Share the initial request across StrictMode's effect remounts.
+    healthRequest ??= fetch(`${API_BASE_URL.replace(/\/+$/, '')}/health`, {
+      signal: AbortSignal.timeout(90000),
+    }).catch(() => {})
+
+    healthRequest.finally(() => {
+      clearTimeout(timer)
+      if (active) setStatus('idle')
+    })
+
+    return () => {
+      active = false
+      clearTimeout(timer)
+    }
+  }, [])
+
+  return status
 }
