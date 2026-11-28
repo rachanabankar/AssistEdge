@@ -12,8 +12,12 @@ export default function ManualConversationPanel({
 }) {
   const { listRef, onScroll } = useConversationScroll(messages, isLoading);
   return (
-    <Card accent="blue" className="flex h-[calc(100vh-13rem)] min-h-[420px] self-start flex-col [&>div]:flex [&>div]:h-full [&>div]:min-h-0 [&>div]:flex-col">
-      <div className="flex flex-col h-full min-h-0">
+    <Card
+      accent="blue"
+      className="flex flex-col h-[600px] max-h-[70vh] min-h-0 overflow-hidden self-start"
+      contentClassName="flex flex-col flex-1 min-h-0 overflow-hidden"
+    >
+      <div className="flex flex-col flex-1 min-h-0">
 
         {/* Header */}
         <div className="flex shrink-0 items-center justify-between mb-5 pb-4 border-b border-gray-100">

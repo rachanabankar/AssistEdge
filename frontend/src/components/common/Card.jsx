@@ -1,4 +1,4 @@
-export default function Card({ title, accent = "gray", children, className = "" }) {
+export default function Card({ title, accent = "gray", children, className = "", contentClassName = "" }) {
   const theme = {
     blue:   { wash: "from-blue-50/70",    ring: "ring-blue-100",    title: "text-blue-700",    dot: "bg-blue-500" },
     green:  { wash: "from-emerald-50/70", ring: "ring-emerald-100", title: "text-emerald-700", dot: "bg-emerald-500" },
@@ -16,9 +16,9 @@ export default function Card({ title, accent = "gray", children, className = "" 
       transition-shadow duration-300 hover:shadow-[0_1px_2px_rgba(15,23,42,0.06),0_12px_32px_-8px_rgba(15,23,42,0.16)]
       ${className}`}
     >
-      <div className="relative p-6">
+      <div className={`relative p-6 ${contentClassName}`}>
         {title && (
-          <h3 className={`flex items-center gap-2 text-[11px] font-bold tracking-[0.08em] uppercase mb-5 ${theme.title}`}>
+          <h3 className={`flex shrink-0 items-center gap-2 text-[11px] font-bold tracking-[0.08em] uppercase mb-5 ${theme.title}`}>
             <span className={`w-1.5 h-1.5 rounded-full ${theme.dot}`} />
             {title}
           </h3>

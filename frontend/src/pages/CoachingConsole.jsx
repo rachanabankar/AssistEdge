@@ -487,8 +487,8 @@ export default function CoachingConsole() {
       />
 
       {/* Coaching Dashboard grid — reposition only, no logic change */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-6">
-        <div className="space-y-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-6 items-start">
+        <div className="space-y-6 min-h-0 min-w-0">
           <ConversationPanel
             messages={conversationHistory}
             onSend={sendAgentReply}

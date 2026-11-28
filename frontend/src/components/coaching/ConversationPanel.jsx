@@ -26,7 +26,11 @@ export default function ConversationPanel({ messages = [], onSend, isLoading }) 
   const lastMessage = messages[messages.length - 1];
 
   return (
-    <Card title="Conversation" className="flex h-[calc(100vh-13rem)] min-h-[420px] self-start flex-col [&>div]:flex [&>div]:h-full [&>div]:min-h-0 [&>div]:flex-col [&_h3]:shrink-0">
+    <Card
+      title="Conversation"
+      className="flex flex-col h-[600px] max-h-[70vh] min-h-0 overflow-hidden self-start"
+      contentClassName="flex flex-col flex-1 min-h-0 overflow-hidden"
+    >
       <div ref={listRef} onScroll={onScroll} className="flex-1 min-h-0 overflow-y-auto space-y-4">
         {messages.map((m, i) => (
           <div
