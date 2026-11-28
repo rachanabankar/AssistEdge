@@ -55,7 +55,7 @@ td, th { vertical-align: top; -pdf-keep-with-next: false; }
 <h2>Resolution Quality Score</h2>
 {% set score = report.resolution_score %}
 {% set band = 'Excellent' if score is not none and score >= 85 else 'Good' if score is not none and score >= 70 else 'Fair' if score is not none and score >= 50 else 'Poor' %}
-<table class="panel"><tr><td>{% if score is not none %}<span class="score">{{ score }} / 100</span> &nbsp; <span class="band {{ band|lower }}">{{ band }}</span>{% else %}<i class="muted">Not provided</i>{% endif %}</td></tr></table>
+<table class="panel"><tr><td>{% if score is not none %}<span class="score">{{ score }} / 100</span> &nbsp; <span class="band {{ band|lower }}">{{ band }}</span>{% else %}<span class="band muted">Not enough data</span>{% endif %}</td></tr></table>
 <table class="journey" repeat="2"><tr><td colspan="3" style="padding: 10pt 0 6pt; border: 0;"><h2>Sentiment Journey</h2></td></tr><tr><th style="width: 15%;">TURN</th><th style="width: 50%;">SENTIMENT</th><th style="width: 35%;">FRUSTRATION SCORE</th></tr>
 {% for point in sentiment_journey %}<tr{% if loop.index is even %} class="stripe"{% endif %}><td>{{ point.turn }}</td><td>{{ point.sentiment or 'N/A' }}</td><td class="{{ risk(point.frustration_score) }}">{{ point.frustration_score if point.frustration_score is not none else 'N/A' }}</td></tr>{% else %}<tr><td colspan="3" class="muted">Not provided</td></tr>{% endfor %}</table>
 <h2>Coaching Recommendations</h2>

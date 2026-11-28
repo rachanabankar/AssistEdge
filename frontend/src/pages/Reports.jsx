@@ -12,7 +12,6 @@ import {
   Clock3,
   CheckCircle2,
   RefreshCw,
-  Inbox,
 } from 'lucide-react'
 import { replayApi, reportApi } from '../services/api' // adjust path to your actual api.js location
 
@@ -122,12 +121,6 @@ export default function Reports() {
     setReport(null)
     setErrorMessage('')
 
-    // Sessions with no messages can't produce a meaningful report.
-    if (!session.turn_count) {
-      setReportState('empty')
-      return
-    }
-
     setReportState('checking')
 
     reportApi
@@ -203,8 +196,9 @@ export default function Reports() {
       minute: '2-digit',
     })
 
-  // Resolution score → ring/label tone (green / orange / red).
+  // Resolution score → ring/label tone.
   const scoreTone = (score) => {
+    if (score == null) return { text: '#64748b', label: 'Not enough data' }
     if (score >= 80) return { ring: '#059669', text: '#059669', bg: '#ecfdf5', label: 'Strong' }
     if (score >= 50) return { ring: '#f97316', text: '#f97316', bg: '#fff7ed', label: 'Needs work' }
     return { ring: '#dc2626', text: '#dc2626', bg: '#fef2f2', label: 'At risk' }
@@ -591,16 +585,6 @@ export default function Reports() {
               <CenterState icon={Clock3} title="Checking report status…" text="Please wait a moment." />
             )}
 
-            {reportState === 'empty' && (
-              <CenterState
-                icon={Inbox}
-                iconColor="#7f869a"
-                iconBg="#f4f4fa"
-                title="This session is empty"
-                text="There are no messages in this session yet, so there is nothing to report on. Pick a completed session instead."
-              />
-            )}
-
             {reportState === 'not_found' && (
               <CenterState
                 icon={FileText}
@@ -630,7 +614,7 @@ export default function Reports() {
                 textColor="#dc2626"
               >
                 <button
-                  onClick={selectedSession?.turn_count ? generateReport : undefined}
+                  onClick={generateReport}
                   className="px-5 py-2.5 text-white text-sm font-semibold rounded-xl transition-all hover:brightness-110"
                   style={{ background: '#4f46e5', boxShadow: '0 8px 20px rgba(79,70,229,0.25)' }}
                 >
@@ -640,9 +624,10 @@ export default function Reports() {
             )}
 
             {reportState === 'found' && report && (() => {
-              const tone = scoreTone(report.resolution_score)
+              const score = report.resolution_score
+              const tone = scoreTone(score)
               const circumference = 2 * Math.PI * 26
-              const dash = ((report.resolution_score ?? 0) / 100) * circumference
+              const dash = (score / 100) * circumference
               const tips = report.coaching_tips || []
               const journey = parseJourney(report.sentiment_journey)
 
@@ -673,21 +658,23 @@ export default function Reports() {
                       </div>
 
                       <div className="shrink-0 flex items-center gap-3">
-                        <div className="relative w-14 h-14">
-                          <svg viewBox="0 0 64 64" className="w-14 h-14 -rotate-90">
-                            <circle cx="32" cy="32" r="26" fill="none" stroke="#eef2ff" strokeWidth="6" />
-                            <circle
-                              cx="32" cy="32" r="26" fill="none"
-                              stroke={tone.ring} strokeWidth="6" strokeLinecap="round"
-                              strokeDasharray={`${dash} ${circumference}`}
-                            />
-                          </svg>
-                          <div className="absolute inset-0 flex items-center justify-center">
-                            <span className={TITLE_DISPLAY_CLASS} style={{ color: tone.text }}>
-                              {report.resolution_score}
-                            </span>
+                        {score != null && (
+                          <div className="relative w-14 h-14">
+                            <svg viewBox="0 0 64 64" className="w-14 h-14 -rotate-90">
+                              <circle cx="32" cy="32" r="26" fill="none" stroke="#eef2ff" strokeWidth="6" />
+                              <circle
+                                cx="32" cy="32" r="26" fill="none"
+                                stroke={tone.ring} strokeWidth="6" strokeLinecap="round"
+                                strokeDasharray={`${dash} ${circumference}`}
+                              />
+                            </svg>
+                            <div className="absolute inset-0 flex items-center justify-center">
+                              <span className={TITLE_DISPLAY_CLASS} style={{ color: tone.text }}>
+                                {score}
+                              </span>
+                            </div>
                           </div>
-                        </div>
+                        )}
                         <div className="text-left">
                           <p className="text-[10px] uppercase tracking-wider font-bold" style={{ color: '#9aa0b3' }}>
                             Resolution

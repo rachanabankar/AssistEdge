@@ -24,9 +24,6 @@ def build_summary_input(db: DBSession, session_id: str) -> dict:
         .order_by(Message.timestamp.asc())
         .all()
     )
-    if not messages:
-        raise ValueError(f"Session {session_id} has no messages to summarize.")
-
     turns = []
     customer_turn_number = 0
     for m in messages:
@@ -42,14 +39,16 @@ def build_summary_input(db: DBSession, session_id: str) -> dict:
             entry["escalation"] = json.loads(m.escalation_json) if m.escalation_json else None
         turns.append(entry)
 
-    return {
+    context = {
         "mode": session.mode,
-        "scenario": session.scenario,
-        "product_context": session.product_context,
         "customer_tone": session.customer_tone,
         "patience_level": session.patience_level,
-        "turns": turns,
     }
+    if session.scenario:
+        context["scenario"] = session.scenario
+    if session.product_context:
+        context["product_context"] = session.product_context
+    return {"session_context": context, "transcript": turns}
 
 
 def _build_user_prompt(input_data: dict) -> str:
@@ -73,9 +72,7 @@ def _get_fallback_report(fallback_sentiment_journey: list = None) -> dict:
 
 def _extract_sentiment_journey_from_input(input_data: dict) -> list:
     journey = []
-    if not input_data or "turns" not in input_data:
-        return journey
-    for turn in input_data.get("turns", []):
+    for turn in (input_data or {}).get("transcript", []):
         if turn.get("sender") == "customer":
             sentiment = turn.get("sentiment") or {}
             journey.append({
@@ -107,17 +104,25 @@ def generate_report(db: DBSession, session_id: str) -> Report:
     session â€” regeneration overwrites in place).
     """
     input_data = build_summary_input(db, session_id)
+    transcript = input_data["transcript"]
     fallback_sentiment_journey = _extract_sentiment_journey_from_input(input_data)
-    messages = agent_messages(SUMMARY_SYSTEM_PROMPT, input_data,
-                              "Produce the JSON report as specified.")
+    if len(fallback_sentiment_journey) < 2 or not any(turn["sender"] == "agent" for turn in transcript):
+        parsed = {
+            "summary": f"Session too short to evaluate: {len(transcript)} message(s) recorded, no meaningful exchange.",
+            "resolution_score": None,
+            "sentiment_journey": fallback_sentiment_journey,
+            "coaching_tips": [],
+        }
+    else:
+        messages = agent_messages(SUMMARY_SYSTEM_PROMPT, input_data,
+                                  "Produce the JSON report as specified.")
+        try:
+            raw_content = call_groq(messages, require_json=True)
+        except Exception as e:
+            print(f"Summary agent: call_groq failed ({e}), using fallback report.")
+            raw_content = ""
 
-    try:
-        raw_content = call_groq(messages, require_json=True)
-    except Exception as e:
-        print(f"Summary agent: call_groq failed ({e}), using fallback report.")
-        raw_content = ""
-
-    parsed = _parse_summary_response(raw_content, fallback_sentiment_journey=fallback_sentiment_journey)
+        parsed = _parse_summary_response(raw_content, fallback_sentiment_journey=fallback_sentiment_journey)
 
     report_fields = {
         "summary": parsed["summary"],
