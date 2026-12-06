@@ -6,7 +6,7 @@
 
 AssistEdge coaches customer support agents in **real time** during live text-based support interactions. It analyzes each exchange as it happens — customer intent, sentiment, escalation risk — retrieves relevant knowledge base content, and surfaces coaching suggestions to help agents resolve conversations faster and with more empathy. After each session, it generates a structured performance report with a sentiment journey, resolution score, and coaching recommendations.
 
-The goal: turn reactive agent training into **proactive, in-session coaching**.
+The goal is to turn reactive agent training into **proactive, in-session coaching**.
 
 ---
 
@@ -20,6 +20,7 @@ The goal: turn reactive agent training into **proactive, in-session coaching**.
 - [Challenges & How They Were Solved](#challenges--how-they-were-solved)
 - [Getting Started](#getting-started)
   - [Environment Setup](#environment-setup)
+  - [Deployment](#deployment)
 - [Known Limitations & Future Work](#known-limitations--future-work)
 - [Acknowledgments](#acknowledgments)
 - [License](#license)
@@ -37,279 +38,169 @@ The goal: turn reactive agent training into **proactive, in-session coaching**.
   - **Knowledge Agent** — RAG-based retrieval of relevant knowledge base content
   - **Coaching Agent** — suggested responses (with tone) and a coaching tip
   - **Escalation Agent** — escalation risk score, risk level, and recommended intervention
-- **Post-Interaction Reports** — auto-generated summary, resolution score, sentiment journey, and coaching tips per session, generated server-side with `xhtml2pdf` and downloaded from the Reports dashboard.
+- **Post-Interaction Reports** — AI-generated summaries, resolution scores, sentiment journeys, and coaching tips, with PDF downloads from the Reports dashboard.
 - **Reports dashboard** — search, filter by mode, pagination, and generate/regenerate/download reports.
 - **Authentication** — email/password login (bcrypt-hashed passwords, JWT-based sessions), Google OAuth login, and forgot/reset password flow.
 - **Knowledge base ingestion** — upload documents, which are chunked, embedded, and stored for retrieval during coaching.
 - **Profile management** — view/update profile details, upload an avatar, and change password.
 - **Notifications** — recent/all notification lists, unread count, mark-as-read (single and bulk), and configurable notification preferences.
+- **Help and support** lets agents create support tickets with an optional screenshot.
 - **Analytics** — an overview dashboard summarizing performance over a selected date range.
 
 ---
 
 ## Tech Stack
 
-**Frontend**
-- React 19 + Vite
-- Tailwind CSS v4
-- Axios for API calls
-- Plain React state for navigation (no router library, by deliberate design choice for a small app)
-
-**Backend**
-- FastAPI (Python)
-- SQLite via SQLAlchemy ORM (no Alembic — schema changes applied via one-off `ALTER TABLE` migration scripts)
-- LangChain + ChromaDB for RAG (knowledge base retrieval)
-- Local HuggingFace embeddings (`all-MiniLM-L6-v2`) — no external API cost
-- [Groq](https://console.groq.com) for the generative LLM, using `llama-3.3-70b-versatile` for fast inference and coaching responses
-- `xhtml2pdf` for PDF report generation (pure Python, no system-level dependencies — chosen over WeasyPrint, which needs GTK system libraries that don't install cleanly on Windows)
-
-**Auth & Integrations**
-- Email/password auth: `bcrypt` password hashing + JWT access tokens (HS256, 24-hour expiry), signed with a `SECRET_KEY` (see `backend/utils/auth.py`)
-- Google OAuth (via a Google Cloud OAuth Client)
-- Password reset uses a separate single-use token (`secrets.token_urlsafe(32)`) stored on the `Agent` row, distinct from the JWT — this lets it be invalidated on use or superseded by a newer reset request, which a stateless JWT can't do
-- Password reset emails are sent via [Resend](https://resend.com) (`RESEND_API_KEY`, `RESEND_FROM_EMAIL`)
-
----
+- **Frontend** uses React 19, Vite 8, Tailwind CSS v4, React Router, and Axios.
+- **Backend** uses FastAPI and SQLAlchemy. PostgreSQL is used in production, and SQLite is available for local development.
+- **Knowledge retrieval** uses LangChain with ChromaDB or PostgreSQL with pgvector. Embeddings use `all-MiniLM-L6-v2` through FastEmbed, local Sentence Transformers, or hosted Hugging Face Inference.
+- **AI inference** uses Groq. The default model list is `openai/gpt-oss-120b,openai/gpt-oss-20b`, with optional per-agent overrides.
+- **Reports** use Jinja2 templates and `xhtml2pdf` for PDF rendering.
+- **Authentication** uses bcrypt password hashing and HS256 JWT access tokens with a one-hour expiry. Google sign-in is optional. Password recovery uses single-use reset tokens and Resend email delivery.
 
 ## Architecture
 
-Each customer message triggers an orchestrated pipeline:
+Simulator and Manual Mode send customer turns to the FastAPI backend. The coaching pipeline runs four stages in order.
 
-```
-Customer message
-      │
-      ▼
-run_coaching_pipeline()
-      │
-      ├── Sentiment Agent   ─┐
-      ├── Knowledge Agent    │  each independently
-      ├── Coaching Agent     │  try/excepted
-      └── Escalation Agent  ─┘
-      │
-      ▼
-Results persisted to Message row (sentiment_json, escalation_json)
-      │
-      ▼
-Live coaching UI updates
-```
+1. The **Sentiment Agent** analyzes intent and emotion, then the pipeline saves sentiment and frustration data on the customer message.
+2. The **Knowledge Agent** retrieves relevant passages from documents indexed for the current session.
+3. The **Coaching Agent** uses conversation history and available sentiment to suggest replies and offer a coaching tip.
+4. The **Escalation Agent** uses the recorded frustration trend to assess risk. The pipeline saves the assessment and can create an alert when escalation notifications are enabled.
 
-Agents call the LLM directly via `utils/groq_client.py` (no agent framework) — each has its own system prompt (in `prompts/`) and parses the JSON response with markdown-fence stripping and a safe fallback if parsing fails.
+The API returns the available results to the coaching console even if an individual stage fails. Replay Mode reads saved conversations and analysis. When a report is generated, the **Summary Agent** uses the stored conversation and analysis to produce a session summary, resolution score, sentiment journey, and coaching tips. The report can be downloaded as a PDF.
 
-At the end of a session, the **Summary Agent** reads all persisted messages and their sentiment/escalation data and produces the final report, which is then rendered to PDF via `xhtml2pdf` using `templates/report.html` and made available for download from the Reports dashboard.
+## Data Model
 
-### Data Model
+| Table | Contents |
+| --- | --- |
+| `agents` | Accounts, profile details, Google sign-in identifiers, reset token fields, and notification preferences |
+| `sessions` | Agent ownership, Simulator or Manual Mode, and scenario settings |
+| `messages` | Conversation turns with sentiment, frustration, and escalation data on customer messages |
+| `reports` | One report per session, with a summary, resolution score, sentiment journey, and coaching tips |
+| `replay_views` | Records of agents viewing saved sessions in Replay Mode |
+| `notifications` | In-app alerts and their read status |
+| `support_tickets` | Help requests, priorities, status, and optional screenshot references |
 
-| Table | Key Fields |
-|---|---|
-| **Session** | `id`, `mode` (`simulator`/`manual`/`replay`), `scenario`, `product_context`, `customer_tone`, `patience_level`, `created_at` |
-| **Message** | `id`, `session_id`, `sender` (`customer`/`agent`), `content`, `frustration_score`, `sentiment_json`, `escalation_json`, `timestamp` |
-| **Report** | `id`, `session_id` (unique), `summary`, `resolution_score`, `sentiment_journey` (JSON), `coaching_tips` (JSON), `created_at`, `updated_at` |
-| **Agent** (user) | includes `google_id`, `reset_token`, `reset_token_expiry` for auth |
+## Project Structure
 
-> Note: `sentiment_json` / `escalation_json` are only ever populated on `sender="customer"` rows.
-
-### Project Structure
-
-```
+```text
 backend/
-├── main.py
-├── orchestrator.py              # runs the 4-agent pipeline in order
-├── agents/
-│   ├── simulator.py              # Customer Simulator Agent
-│   ├── sentiment_agent.py
-│   ├── knowledge_agent.py
-│   ├── coaching_agent.py
-│   ├── escalation_agent.py
-│   └── summary_agent.py          # Post-interaction report generation
-├── prompts/                      # system prompts per agent
-├── models/
-│   ├── database.py
-│   ├── models.py                 # Session, Message, Report, Agent
-│   └── crud.py
-├── rag/
-│   ├── loader.py
-│   ├── splitter.py
-│   └── vectorstore.py            # store_chunks + retrieve
-├── routers/
-│   ├── session.py
-│   ├── manual.py
-│   ├── simulate.py
-│   ├── auth.py
-│   ├── profile.py
-│   ├── notifications.py
-│   └── analytics.py
-├── utils/
-│   ├── groq_client.py
-│   └── auth.py                   # password hashing, JWT issuing/validation, reset tokens
-├── templates/
-│   └── report.html               # PDF report template
-└── chroma_db/, uploaded_docs/
-
+  main.py             FastAPI startup, routers, and health check
+  config.py           Environment settings and validation
+  orchestrator.py     Coaching pipeline
+  agents/             Simulator, analysis, coaching, and summary agents
+  prompts/            Agent prompts
+  models/             SQLAlchemy models, database startup, and CRUD
+  rag/                Document parsing, chunking, embeddings, and vector storage
+  routers/            Session, coaching, auth, profile, support, notifications, and analytics
+  templates/          PDF report template
+  utils/              Groq, authentication, email, uploads, and PDF helpers
+  legacy_migrations/  Historical database scripts
 frontend/
-├── src/
-│   ├── pages/                    # LandingDashboard, CoachingConsole (Simulator),
-│   │                              # ManualMode, ReplayMode, Reports, Login,
-│   │                              # ForgotPassword, ResetPassword, Profile,
-│   │                              # Notifications, Analytics
-│   ├── components/
-│   │   ├── layout/                # Sidebar, DashboardLayout, Header
-│   │   └── coaching/               # StatusPillRow, ConversationPanel, SentimentPanel,
-│   │                                # EscalationPanel, CoachingPanel, KnowledgePanel
-│   ├── hooks/                     # useSimulatorSession, useManualSession, useReplaySession
-│   ├── context/                   # AuthContext
-│   └── services/                  # api.js (axios instance, grouped by router)
+  src/pages/          Landing, auth, coaching, replay, reports, analytics, and settings
+  src/components/     Shared layout and coaching components
+  src/hooks/          Session workflows
+  src/context/        Authentication state
+  src/services/       Axios API client
+  vercel.json         Frontend route rewrites
+render.yaml           Backend deployment configuration
+Documentation/        Project, Agile, and testing documents
 ```
 
 ---
 
 ## Challenges & How They Were Solved
 
-**2. A test script wasn't actually testing what it claimed to.**
+**1. A test script wasn't actually testing what it claimed to.**
 `test_simulator.py` accepted a CLI argument to run one isolated test at a time, but never read it — it silently ran all three tests back-to-back on every invocation. This was the real cause of the original "rate limited" errors, since intended spacing between test calls never happened. Fixed by properly using `sys.argv` so each test makes exactly one isolated API call.
 
-**3. Partial code snippets introduced a subtle bug.**
+**2. Partial code snippets introduced a subtle bug.**
 Editing files with partial snippets once caused a duplicate-function indentation bug. The team adopted a standing rule: always work with full file contents, never partial diffs, when editing existing files.
 
-**4. PDF generation library didn't work on the target OS.**
+**3. PDF generation library didn't work on the target OS.**
 WeasyPrint was the first choice for PDF report generation but requires GTK system libraries that don't install cleanly on Windows. Switched to `xhtml2pdf`, a pure-Python library with no system dependencies.
 
-**5. Sidebar was remounting on every page navigation.**
+**4. Sidebar was remounting on every page navigation.**
 Early on, each page self-wrapped itself in `DashboardLayout`, which caused the `Sidebar` component to remount on every navigation — this would have broken collapse state once multiple pages existed. Fixed by lifting `DashboardLayout` up to render once in `App.jsx`, with pages rendered inside it.
 
-**6. A one-character typo silently broke a UI element.**
+**5. A one-character typo silently broke a UI element.**
 `escalation?.risk_lavel` (typo for `risk_level`) meant the escalation status pill never displayed risk text, with no error thrown. Caught during a review pass and fixed.
 
-**7. The last message in a Manual Mode session could go unsaved.**
+**6. The last message in a Manual Mode session could go unsaved.**
 Agent replies were only persisted retroactively — triggered by the *next* customer message arriving. This meant the final agent reply in a session was never saved, since there was no subsequent turn to trigger it. Fixed by adding an explicit "end session" step that flushes the last reply to the database.
 
-**8. Frontend components were built against incorrect field names.**
+**7. Frontend components were built against incorrect field names.**
 Several coaching panel components were initially built against a stale/incorrect mock schema. They were corrected against the real agent output schemas confirmed directly from the backend agent code, not the original (outdated) task brief.
 
 ---
 
 ## Getting Started
 
-### Prerequisites
-- Python 3.10+
-- Node.js 18+
-- A [Groq](https://console.groq.com/keys) API key (free tier works)
-- A Google Cloud OAuth Client ID (only needed for Google login)
-- A [Resend](https://resend.com) API key and a verified sender email (needed for password-reset emails)
-
-> Note: PDF generation uses `xhtml2pdf` (pure Python), so no extra system-level packages (like GTK) are required on any OS.
-
-### Clone the repository
+Use Python 3.13 to match the Render deployment and Node.js 20.19+ on the 20.x line or 22.12+ for Vite. A Groq API key is required for backend startup and AI features. The local setup below uses SQLite, ChromaDB, and FastEmbed, so it can run without a PostgreSQL server.
 
 ```bash
-git clone https://github.com/rachanabankar/AssistEdge
+git clone https://github.com/rachanabankar/AssistEdge.git
 cd AssistEdge
 ```
 
 ### Environment Setup
 
-Both the backend and frontend have `.env.example` templates with safe placeholder values. Copy each example file to `.env` and fill in your actual credentials:
+Use [backend/.env.example](backend/.env.example) and [frontend/.env.example](frontend/.env.example) as templates. For the local setup, set these values in `backend/.env` and replace the two placeholders with your own values.
 
-**Backend:**
-```bash
-# In the backend directory:
-cp .env.example .env          # macOS / Linux
-copy .env.example .env        # Windows
+```env
+APP_ENV=development
+DATABASE_URL=sqlite:///./assistedge.db
+SECRET_KEY=REPLACE_WITH_GENERATED_SECRET
+GROQ_API_KEY=REPLACE_WITH_GROQ_API_KEY
+FRONTEND_BASE_URL=http://localhost:5173
+CORS_ORIGINS=http://localhost:5173
+VECTOR_STORE=chroma
+EMBEDDING_PROVIDER=fastembed
 ```
 
-**Frontend:**
-```bash
-# In the frontend directory:
-cp .env.example .env          # macOS / Linux
-copy .env.example .env        # Windows
-```
+Generate a signing secret with `python -c "import secrets; print(secrets.token_urlsafe(32))"`. The backend's example file contains a placeholder PostgreSQL URL and optional credentials. Replace the URL with the local value above and leave integrations you do not use unset.
+
+Set `VITE_API_URL=http://localhost:8000` in `frontend/.env`. To enable Google sign-in, set the same Google OAuth client ID in backend `GOOGLE_CLIENT_ID` and frontend `VITE_GOOGLE_CLIENT_ID`. To send password-reset emails, set `RESEND_API_KEY` and `RESEND_FROM_EMAIL` to a valid key and verified sender. `FRONTEND_BASE_URL` determines the origin of reset links.
 
 ### Backend Setup
 
-```bash
+From the repository root, run the following in PowerShell.
+
+```powershell
 cd backend
-python -m venv venv
-venv\Scripts\activate        # Windows
-# source venv/bin/activate   # macOS/Linux
-
-pip install -r requirements.txt
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m uvicorn main:app --reload
 ```
 
-Ensure your `backend/.env` file is populated:
+On macOS or Linux, use `.venv/bin/python` for the last two commands. If you choose `EMBEDDING_PROVIDER=local`, install `requirements-local.txt` instead. Hosted Hugging Face embeddings use `EMBEDDING_PROVIDER=hosted` and require `HF_API_TOKEN`.
 
-```env
-# LLM provider (Groq)
-GROQ_API_KEY=your_groq_api_key_here
-
-# Authentication (JWT, Google OAuth)
-SECRET_KEY=your_jwt_signing_secret_here
-GOOGLE_CLIENT_ID=your_google_client_id_here.apps.googleusercontent.com
-
-# Frontend integration
-FRONTEND_BASE_URL=http://localhost:5173
-
-# Email service (Resend)
-RESEND_API_KEY=re_your_resend_api_key_here
-RESEND_FROM_EMAIL=onboarding@resend.dev
-```
-
-- Optional `GROQ_MODELS` and `GROQ_MODEL_SENTIMENT`, `GROQ_MODEL_COACHING`, `GROQ_MODEL_ESCALATION`, `GROQ_MODEL_SUMMARY`, and `GROQ_MODEL_SIMULATOR` override model selection. `GROQ_TIMEOUT_SECONDS` defaults to 20.
-- `GROQ_API_KEY` is required for live coaching, customer simulation, sentiment analysis, and summary report generation. Get a key from the [Groq Console](https://console.groq.com/keys).
-- `SECRET_KEY` signs and verifies login JWTs in `backend/utils/auth.py` (`create_access_token` / `decode_access_token`, HS256, 24-hour expiry via `ACCESS_TOKEN_EXPIRE_MINUTES`) — generate a secure random secret using `python -c "import secrets; print(secrets.token_urlsafe(32))"`.
-- `GOOGLE_CLIENT_ID` is optional, needed only for Google OAuth login.
-- `RESEND_API_KEY` and `RESEND_FROM_EMAIL` are used to send password-reset emails via [Resend](https://resend.com) — `RESEND_FROM_EMAIL` must be a verified sender on your Resend account.
-
-Run the server:
-
-```bash
-uvicorn main:app --reload
-```
-
-The database (`coaching_assistant.db`) is created automatically on startup via `Base.metadata.create_all()`.
-
-Once running, interactive API docs are available at `http://localhost:8000/docs`.
+Startup creates missing database tables and initializes the configured vector store. The development API runs at `http://localhost:8000`, with interactive docs at `http://localhost:8000/docs` and a health check at `http://localhost:8000/health`.
 
 ### Frontend Setup
 
+From the repository root in a second terminal, run:
+
 ```bash
 cd frontend
-npm install
-```
-
-Ensure your `frontend/.env` file is populated:
-
-```env
-# Authentication (Google OAuth)
-VITE_GOOGLE_CLIENT_ID=your_google_client_id_here.apps.googleusercontent.com
-
-# Backend endpoints (optional, fallbacks shown below)
-VITE_API_BASE_URL=http://localhost:8000
-VITE_WS_BASE_URL=ws://localhost:8000/ws
-```
-
-Run the dev server:
-
-```bash
+npm ci
 npm run dev
 ```
 
-### Running the app
+Open `http://localhost:5173`. If you change the frontend port, update `CORS_ORIGINS` and `FRONTEND_BASE_URL`. If you change the backend port, update `VITE_API_URL`.
 
-With both servers running, open `http://localhost:5173` in your browser. The API runs at `http://localhost:8000`.
+### Deployment
 
-> If ports 8000 or 5173 are already in use on your machine, start FastAPI with `uvicorn main:app --reload --port <other-port>` and Vite with `npm run dev -- --port <other-port>`, updating `FRONTEND_BASE_URL` and the frontend's API base URL to match.
-
-To test the forgot-password flow locally, request a reset from the UI — the reset link is sent to the requesting email address via Resend (requires a valid `RESEND_API_KEY` and a verified `RESEND_FROM_EMAIL`).
+[render.yaml](render.yaml) configures the backend for PostgreSQL, pgvector, and FastEmbed. Supply a PostgreSQL `DATABASE_URL` and ensure the `vector` extension is available to the database. Set `CORS_ORIGINS` and `FRONTEND_BASE_URL` to the deployed frontend origin. The frontend's [Vercel configuration](frontend/vercel.json) supports React Router's client-side routes. Set `VITE_API_URL` to the deployed backend URL before building the frontend.
 
 ---
 
 ## Known Limitations & Future Work
 
-- **SQLite as the database** — simple for local/demo use, but not designed for concurrent writers; a production deployment would move to Postgres or similar.
-- **No Alembic (or other migration tool)** — schema changes are currently applied via one-off `ALTER TABLE` scripts, which doesn't scale well and has no rollback story.
-- **Groq free-tier rate limits** ? free-tier rate limits apply per model, which is why the client falls back across `GROQ_MODELS`.
-- **Limited automated test coverage** — `test_simulator.py` covers the simulator agent in isolation; there's no broader test suite (unit, integration, or end-to-end) yet.
-- **No CI/CD pipeline** — builds, linting, and tests are run manually.
-- **Single-tenant local file storage** — uploaded knowledge base documents and avatars are stored on local disk (`backend/uploaded_docs/`, `backend/static/avatars/`), which won't work as-is across multiple server instances.
+- **Schema changes** need to be applied separately. SQLAlchemy startup creates missing tables, and historical migration scripts live in `backend/legacy_migrations/`.
+- **Groq quotas** can affect coaching, simulation, and report generation. The client can try configured fallback models.
+- **Uploads** such as avatars and support screenshots are stored on the backend filesystem. The Render configuration puts them under `/tmp/uploads`, so they can be lost when the instance is replaced.
+- **Automated checks** cover selected areas, including simulator behavior, CRUD, embeddings, pgvector, and a production smoke check. Broader end-to-end coverage remains future work.
 
 ---
 
